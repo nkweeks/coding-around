@@ -24,7 +24,7 @@ header {
 }
 
 h1 { font-weight: 850; font-size: clamp(23px, 2.35vw, 44px); letter-spacing: -.035em; gap: .52em; }
-h1 img { width: 1.4em; height: 1.4em; }
+h1 img { width: 2.2em; height: auto; }
 header a { gap: .6em; font-size: clamp(16px, 1.45vw, 26px); }
 header a svg { width: 1.5em; height: 1.5em; }
 footer { min-height: clamp(60px, 4.2vw, 80px); font-size: clamp(15px, 1.25vw, 22px); color: #c1c2cc; background: #020205; border-top: 1px solid #ffffff38; }

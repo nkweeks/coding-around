@@ -141,7 +141,7 @@ textarea { width: 100%; min-height: 6.7em; padding: 12px; font: 1rem/1.45 ui-mon
 @media (max-width: 700px) and (orientation: portrait), (max-width: 580px) {
   header, footer { font-size: .86rem; gap: 8px 12px; padding: 12px; }
   .brand { gap: 7px; }
-  .brand img { width: 32px; height: 32px; }
+  .brand img { width: 42px; height: auto; }
   footer > :first-child { flex-basis: 100%; }
   .play main { width: min(100% - 22px, 560px); padding: 16px 0; }
   .play-area { grid-template-columns: minmax(0, 1fr); }
@@ -159,7 +159,7 @@ textarea { width: 100%; min-height: 6.7em; padding: 12px; font: 1rem/1.45 ui-mon
 @media (orientation: landscape) and (max-height: 640px) and (min-width: 581px) {
   .play header { padding: 5px 16px; }
   .play .brand { font-size: 1rem; }
-  .play .brand img { width: 28px; height: 28px; }
+  .play .brand img { width: 38px; height: auto; }
   .play main { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: center; padding: 8px 0; }
   .play h1 { font-size: clamp(1rem, 2.8vw, 1.3rem); }
   .toolbar { margin: 0; font-size: .85rem; gap: 6px 12px; justify-content: flex-end; }

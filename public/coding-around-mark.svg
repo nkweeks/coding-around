@@ -1,23 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
-  <defs>
-    <linearGradient id="frame" x1="10" y1="12" x2="116" y2="118" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#A8B8FF" />
-      <stop offset="1" stop-color="#7485FF" />
-    </linearGradient>
-    <radialGradient id="bg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(64 48) rotate(90) scale(62)">
-      <stop stop-color="#1F2E8E" />
-      <stop offset="1" stop-color="#09122B" />
-    </radialGradient>
-    <linearGradient id="stroke" x1="34" y1="34" x2="94" y2="94" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#91F4FF" />
-      <stop offset="1" stop-color="#7F8FFF" />
-    </linearGradient>
-  </defs>
-  <rect x="6" y="6" width="116" height="116" rx="34" fill="url(#bg)" stroke="url(#frame)" stroke-width="3.5"/>
-  <circle cx="64" cy="64" r="40" stroke="url(#stroke)" stroke-width="6"/>
-  <ellipse cx="64" cy="64" rx="44" ry="19" stroke="url(#frame)" stroke-width="4" transform="rotate(-18 64 64)"/>
-  <path d="M84 47a24 24 0 1 0 0 34" stroke="#EEF2FF" stroke-width="6.5" stroke-linecap="round"/>
-  <path d="M50 82l14-38 14 38m-22-14h17" stroke="#EEF2FF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="95" cy="49" r="3" fill="#90F3FF"/>
-  <circle cx="37" cy="88" r="3.5" fill="#9DA8FF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 84" fill="none">
+  <title>Coding Around</title>
+  <path fill="#27E4E1" fill-rule="evenodd" d="
+    M34 2 H46 Q51 2 53 7 L54 10 H74 L68 25 L51 42 L57 48 L50 66 H41 Q38 66 36 69
+    L28 78 Q24 82 19 82 H14 C4 82 -1 73 3 61 L16 22 Q18 15 26 12 L28 7 Q30 2 34 2 Z
+    M32 25 H38 Q40 25 40 27 V34 H47 Q49 34 49 36 V42 Q49 44 47 44 H40 V51
+    Q40 53 38 53 H32 Q30 53 30 51 V44 H23 Q21 44 21 42 V36 Q21 34 23 34 H30 V27 Q30 25 32 25 Z"/>
+  <path fill="#FFFFFF" d="M78 10 H89 L66 66 H55 Z"/>
+  <path fill="#FFBC42" fill-rule="evenodd" d="
+    M93 10 H98 L99 7 Q101 2 106 2 H118 Q122 2 124 7 L126 12 Q134 15 136 22
+    L149 61 C153 73 148 82 138 82 H133 Q128 82 124 78 L116 69 Q114 66 111 66 H77
+    L80 61 L99 42 L86 29 Z
+    M115 32 A7 7 0 1 0 129 32 A7 7 0 1 0 115 32 Z
+    M103 46 A7 7 0 1 0 117 46 A7 7 0 1 0 103 46 Z"/>
 </svg>

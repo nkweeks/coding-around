@@ -62,7 +62,7 @@ export default function App() {
   return (
     <>
       <header>
-        <h1><img src="/coding-around-mark.svg" alt="" />Coding Around</h1>
+        <h1><img src="/coding-around-mark.svg?v=2" alt="" />Coding Around</h1>
         <a href="mailto:help@coding-around.com">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
             <rect x="2" y="4.5" width="20" height="15" rx="1.5" />
