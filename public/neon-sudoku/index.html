@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080810">
+  <meta name="description" content="Play free Sudoku with four difficulties, a daily challenge, pencil notes, hints and shareable puzzles.">
+  <title>Neon Sudoku Showdown · Coding Around</title>
+  <link rel="icon" href="/coding-around-mark.svg">
+  <link rel="canonical" href="https://coding-around.com/neon-sudoku">
+  <link rel="stylesheet" href="/neon-sudoku/site.css">
+  <script type="module" src="/neon-sudoku/game.js"></script>
+</head>
+<body class="play">
+  <header>
+    <a class="brand" href="/"><img src="/coding-around-mark.svg" width="40" height="40" alt="">Coding Around</a>
+    <a href="https://apps.apple.com/app/id6782241344">View on App Store ↗</a>
+  </header>
+  <main>
+    <h1>Neon Sudoku Showdown</h1>
+    <noscript>Enable JavaScript to play in this browser.</noscript>
+    <div class="toolbar">
+      <span id="level"></span>
+      <time id="timer">0:00</time>
+      <span id="mistakes"></span>
+      <button id="share">Share</button>
+    </div>
+    <div class="play-area">
+      <div class="board" id="board" role="group" aria-label="Sudoku board"></div>
+      <section aria-label="Controls">
+        <div class="numbers" id="numbers"></div>
+        <div class="tools">
+          <button id="notes" aria-pressed="false">Notes</button>
+          <button id="erase">Erase</button>
+          <button id="hint">Hint</button>
+        </div>
+        <button class="primary" id="new">New game</button>
+        <button id="daily">Daily challenge</button>
+        <button id="load">Enter a code</button>
+        <p id="status" role="status"></p>
+        <p id="storage"></p>
+      </section>
+    </div>
+    <p class="help">Select a cell, then tap a number or use keys 1–9. Use N for notes and Backspace to erase.</p>
+  </main>
+  <dialog id="menu" aria-labelledby="menu-title">
+    <form method="dialog">
+      <button class="close" aria-label="Close">×</button>
+      <h2 id="menu-title"></h2>
+      <p id="description"></p>
+      <div id="menu-actions"></div>
+      <p id="message" role="status"></p>
+    </form>
+  </dialog>
+  <footer>
+    <a href="mailto:help@coding-around.com">help@coding-around.com</a>
+    <a href="/neon-sudoku/terms">Sudoku terms</a>
+    <a href="/neon-sudoku/privacy">Privacy policy</a>
+  </footer>
+</body>
+</html>

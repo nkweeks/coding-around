@@ -1,0 +1,301 @@
+import { dailySeed, decode, generate, levels, pack, peers, solve } from './puzzle.js'
+
+const byId = id => document.getElementById(id)
+const menu = byId('menu')
+const key = 'neon-sudoku.games.v1'
+const slots = ['solo', 'daily', 'shared']
+const games = {}
+const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+let slot
+let game
+let started
+let selected = -1
+let pencil = false
+
+function restore(saved) {
+  if (!Array.isArray(saved?.puzzle) || !Array.isArray(saved.cells) || !Array.isArray(saved.notes) ||
+      saved.cells.length !== 81 || saved.notes.length !== 81) return null
+  const solution = solve(saved.puzzle)
+  if (!solution || saved.cells.every((n, i) => n === solution[i])) return null
+  if (saved.cells.some((n, i) => !Number.isInteger(n) || n < 0 || n > 9 || (saved.puzzle[i] && saved.puzzle[i] !== n))) return null
+  if (saved.notes.some(n => !Number.isInteger(n) || n < 0 || n > 1022)) return null
+  if (![saved.elapsed, saved.hints, saved.mistakes].every(n => Number.isSafeInteger(n) && n >= 0)) return null
+  return { ...saved, solution, finished: false }
+}
+
+function unavailable() {
+  byId('storage').textContent = 'Browser storage unavailable. Keep this tab open to retain your progress.'
+}
+
+function seconds() {
+  return game.elapsed + (started == null ? 0 : Math.floor((performance.now() - started) / 1000))
+}
+
+function save() {
+  const snapshots = {}
+  for (const name of slots) {
+    const board = games[name]
+    if (!board || board.finished) continue
+    snapshots[name] = { ...board, solution: undefined, elapsed: board === game ? seconds() : board.elapsed }
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify({ slot, games: snapshots }))
+  } catch {
+    unavailable()
+  }
+}
+
+function switchTo(name, next) {
+  if (game && !game.finished) game.elapsed = seconds()
+  game = next
+  slot = name
+  games[name] = next
+  selected = -1
+  pencil = false
+  started = performance.now()
+  menu.close()
+  save()
+  render()
+}
+
+function start(name, board, label) {
+  switchTo(name, {
+    ...board, label, cells: board.puzzle.slice(), notes: Array(81).fill(0),
+    hints: 0, mistakes: 0, elapsed: 0, finished: false,
+  })
+}
+
+function button(text, click) {
+  const element = document.createElement('button')
+  element.type = 'button'
+  element.textContent = text
+  element.addEventListener('click', click)
+  return element
+}
+
+function show(title, description, ...actions) {
+  byId('menu-title').textContent = title
+  byId('description').textContent = description
+  byId('menu-actions').replaceChildren(...actions)
+  byId('message').textContent = ''
+  if (!menu.open) menu.showModal()
+  actions[0]?.focus()
+}
+
+function replace(name, create) {
+  const old = games[name]
+  if (!old || old.finished || (!old.hints && !old.mistakes && !old.notes.some(Boolean)
+      && old.cells.every((value, i) => value === old.puzzle[i]))) return create()
+  show('Replace saved puzzle?', old.label + ' · ' + clock(old === game ? seconds() : old.elapsed),
+    button('Resume saved puzzle', () => switchTo(name, old)),
+    button('Replace puzzle', create))
+}
+
+function newGame() {
+  const options = Object.entries(levels).map(([label, clues]) =>
+    button(label, () => replace('solo', () => start('solo', generate(clues), label))))
+  if (games.solo && !games.solo.finished) {
+    options.unshift(button('Resume ' + games.solo.label, () => switchTo('solo', games.solo)))
+  }
+  show('New game', 'Choose a difficulty.', ...options)
+}
+
+function daily() {
+  const now = new Date()
+  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+  const label = 'Daily · ' + date
+  if (games.daily?.label === label && !games.daily.finished) return switchTo('daily', games.daily)
+  replace('daily', () => start('daily', generate(levels.Medium, dailySeed(date)), label))
+}
+
+function importCode() {
+  const input = document.createElement('textarea')
+  input.setAttribute('aria-label', 'Puzzle or challenge code')
+  input.placeholder = 'Paste code here'
+  input.maxLength = 96
+  input.spellcheck = false
+  const load = button('Load puzzle', () => {
+    const board = decode(input.value)
+    if (!board) {
+      byId('message').textContent = 'Check the code. Use a puzzle or challenge code, not a room code.'
+      return
+    }
+    replace('shared', () => start('shared', board, board.target ? 'Challenge' : 'Shared'))
+  })
+  const options = [input, load]
+  if (games.shared && !games.shared.finished) {
+    options.push(button('Resume shared puzzle', () => switchTo('shared', games.shared)))
+  }
+  show('Play a shared puzzle', 'Paste a puzzle or timed challenge from a friend.', ...options)
+}
+
+function share() {
+  const code = pack(game.puzzle)
+  const output = document.createElement('textarea')
+  output.setAttribute('aria-label', 'Share code')
+  output.readOnly = true
+  output.value = game.finished ? 'NS1.' + code + '.' + game.elapsed + '.' + Number(game.hints > 0) : code
+  show(game.finished ? 'Beat my time' : 'Share puzzle', 'Send this code to a friend to play the same board.',
+    output, button('Copy code', async () => {
+      try {
+        await navigator.clipboard.writeText(output.value)
+        byId('message').textContent = 'Copied'
+      } catch {
+        output.select()
+        byId('message').textContent = 'Copy the selected code with your device’s copy command.'
+      }
+    }))
+  output.select()
+}
+
+const cells = Array.from({ length: 81 }, (_, i) => {
+  const cell = button('', () => { selected = i; render() })
+  byId('board').append(cell)
+  return cell
+})
+const digits = Array.from({ length: 9 }, (_, i) => {
+  const digit = button(String(i + 1), () => place(i + 1))
+  byId('numbers').append(digit)
+  return digit
+})
+
+function updateTimer() {
+  byId('timer').textContent = clock(seconds())
+}
+
+function render() {
+  byId('level').textContent = game.label
+  byId('mistakes').textContent = game.mistakes + (game.mistakes === 1 ? ' mistake' : ' mistakes')
+  byId('notes').setAttribute('aria-pressed', String(pencil))
+  byId('share').textContent = game.finished ? 'Challenge' : 'Share'
+  updateTimer()
+  for (const [i, cell] of cells.entries()) {
+    const value = game.cells[i]
+    const wrong = value && value !== game.solution[i]
+    const fixed = game.puzzle[i] !== 0
+    cell.classList.toggle('given', fixed)
+    cell.classList.toggle('wrong', Boolean(wrong))
+    cell.classList.toggle('peer', peers[i].includes(selected))
+    cell.classList.toggle('same', Boolean(value && game.cells[selected] === value))
+    cell.setAttribute('aria-pressed', String(i === selected))
+    cell.replaceChildren()
+    let label = value ? String(value) : 'empty'
+    if (value) {
+      cell.textContent = String(value)
+      if (fixed) label += ', given'
+      if (wrong) label += ', incorrect'
+    } else if (game.notes[i]) {
+      const marks = document.createElement('span')
+      marks.className = 'marks'
+      for (let n = 1; n <= 9; n++) {
+        const mark = document.createElement('span')
+        if (game.notes[i] & (1 << n)) mark.textContent = String(n)
+        marks.append(mark)
+      }
+      label = 'notes ' + [...marks.textContent].join(', ')
+      cell.append(marks)
+    }
+    cell.setAttribute('aria-label', 'Row ' + (Math.floor(i / 9) + 1) + ', column ' + (i % 9 + 1) + ', ' + label)
+    cell.tabIndex = i === Math.max(0, selected) ? 0 : -1
+  }
+  for (const element of [...digits, byId('notes'), byId('erase'), byId('hint')]) {
+    element.disabled = game.finished
+  }
+  const filled = game.cells.filter((n, i) => n === game.solution[i]).length
+  const target = game.target
+  const progress = target ? 'Beat ' + clock(target.seconds) + (target.assisted ? ' · Friend used hints' : ' · No hints used by friend') : filled + ' of 81 cells solved'
+  byId('status').textContent = game.finished ? 'Solved in ' + clock(game.elapsed) : progress
+}
+
+function place(n, hint = false) {
+  if (game.finished) return
+  if (selected < 0 || game.puzzle[selected]) {
+    byId('status').textContent = 'Select an editable cell first.'
+    return
+  }
+  if (pencil && !hint && n) {
+    if (game.cells[selected]) return
+    game.notes[selected] ^= 1 << n
+  } else {
+    if (n && game.cells[selected] === n) return
+    if (hint) game.hints++
+    if (n && n !== game.solution[selected]) game.mistakes++
+    game.cells[selected] = n
+    game.notes[selected] = 0
+    if (n) for (const i of peers[selected]) game.notes[i] &= ~(1 << n)
+  }
+  if (game.cells.every((value, i) => value === game.solution[i])) {
+    game.elapsed = seconds()
+    started = null
+    game.finished = true
+    let result = clock(game.elapsed) + ' · Mistakes ' + game.mistakes + ' · Hints ' + game.hints
+    if (game.target) {
+      const delta = game.elapsed - game.target.seconds
+      result += ' · ' + (delta === 0 ? 'Tied' : clock(Math.abs(delta)) + (delta < 0 ? ' faster' : ' slower'))
+    }
+    show('Solved!', result, button('Challenge a friend', share), button('New game', newGame))
+  }
+  save()
+  render()
+}
+
+byId('notes').onclick = () => { pencil = !pencil; render() }
+byId('erase').onclick = () => place(0)
+byId('hint').onclick = () => {
+  if (selected < 0 || game.cells[selected] === game.solution[selected]) {
+    selected = game.cells.findIndex((n, i) => n !== game.solution[i])
+  }
+  if (selected >= 0) place(game.solution[selected], true)
+}
+byId('share').onclick = share
+byId('load').onclick = importCode
+byId('daily').onclick = daily
+byId('new').onclick = newGame
+
+document.addEventListener('keydown', event => {
+  if (menu.open || game.finished || event.ctrlKey || event.metaKey || event.altKey) return
+  const { key } = event
+  if (/^[0-9]$/.test(key)) place(Number(key))
+  else if (key === 'Delete' || key === 'Backspace') place(0)
+  else if (key.toLowerCase() === 'n') byId('notes').click()
+  else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
+    const current = Math.max(selected, 0)
+    let row = Math.floor(current / 9)
+    let column = current % 9
+    if (key === 'ArrowLeft') column = (column + 8) % 9
+    if (key === 'ArrowRight') column = (column + 1) % 9
+    if (key === 'ArrowUp') row = (row + 8) % 9
+    if (key === 'ArrowDown') row = (row + 1) % 9
+    selected = row * 9 + column
+    render()
+    cells[selected].focus()
+  } else return
+  event.preventDefault()
+})
+
+try {
+  const saved = JSON.parse(localStorage.getItem(key))
+  for (const name of slots) {
+    if (saved?.games?.[name]) games[name] = restore(saved.games[name])
+  }
+  if (slots.includes(saved?.slot) && games[saved.slot]) switchTo(saved.slot, games[saved.slot])
+} catch {
+  unavailable()
+}
+if (!game) {
+  const existing = slots.find(name => games[name])
+  if (existing) switchTo(existing, games[existing])
+  else start('solo', generate(levels.Medium), 'Medium')
+}
+
+setInterval(updateTimer, 1000)
+window.addEventListener('pagehide', save)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && started != null) {
+    game.elapsed = seconds()
+    started = null
+    save()
+  } else if (!document.hidden && !game.finished && started == null) {
+    started = performance.now()
+  }
+})
