@@ -11,14 +11,14 @@ const target = path.join(repoRoot, 'public/vim-protocol')
 const entry = path.join(repoRoot, 'src/vimProtocolEntry.js')
 const html = fs.readFileSync(path.join(target, 'index.html'), 'utf8')
 // This gate still runs on CI without the source project: every referenced entry asset must exist.
-for (const [, asset] of html.matchAll(/(?:src|href)="(v3\/[^"?]+)/g)) {
+for (const [, asset] of html.matchAll(/(?:src|href)="((?:v3|images|css|js|vendor|audio)\/[^"?]+)/g)) {
   if (!fs.existsSync(path.join(target, asset))) throw new Error(`Missing VIM asset: ${asset}`)
 }
 for (const excluded of ['.git', 'node_modules', 'tests', 'scripts', '.claude', 'v2']) {
   if (fs.existsSync(path.join(target, excluded))) throw new Error(`Non-runtime files in deployed app: ${excluded}`)
 }
 const route = fs.readFileSync(entry, 'utf8')
-if (!route.includes('/vim-protocol/index.html?v=3.')) throw new Error('VIM route must point to its complete static entry')
+if (!/\/vim-protocol\/index\.html\?v=[13]\./.test(route)) throw new Error('VIM route must point to its complete static entry')
 const app = fs.readFileSync(path.join(repoRoot, 'src/App.jsx'), 'utf8')
 if (!app.includes("import vimProtocolEntry from './vimProtocolEntry.js'") || !app.includes('window.location.replace(vimProtocolEntry)')) {
   throw new Error('Portfolio must open the generated VIM Protocol entry')
@@ -48,7 +48,7 @@ try {
     }
   }
   if (!fs.readFileSync(entry).equals(fs.readFileSync(expectedEntry))) throw new Error('Stale VIM route entry; run npm run sync:vim-protocol')
-  console.log('[vim-protocol:fresh] VIM Protocol 3 runtime and route match source.')
+  console.log('[vim-protocol:fresh] VIM Protocol runtime and route match source.')
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true })
 }

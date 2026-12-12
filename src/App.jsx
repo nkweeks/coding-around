@@ -8,7 +8,7 @@ const games = [
   {
     name: 'Vim Protocol',
     art: vimArt,
-    detail: 'Master Vim commands through hands-on drills and duels.',
+    detail: 'Learn Vim in 20 missions with BYTE, BLADE and the crew.',
     play: '/vim-protocol',
   },
   {

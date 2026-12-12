@@ -1,45 +1,377 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
+<head>
   <base href="/vim-protocol/">
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#130f15" />
-    <meta
-      name="description"
-      content="Learn Vim through deliberate practice. Eight courses, 52 drills, instructor duels, and a terminal built for learning. VIM Protocol 3."
-    />
-    <title>VIM Protocol 3 — Make every keystroke count</title>
-    <link rel="icon" type="image/svg+xml" href="v3/assets/mark.svg" />
-    <link rel="stylesheet" href="v3/theme.css?v=3.1.0" />
-    <script defer src="v3/core/vim-engine.js?v=3.1.0"></script>
-    <script defer src="v3/core/curriculum.js?v=3.1.0"></script>
-    <script defer src="v3/core/story.js?v=3.1.0"></script>
-    <script defer src="v3/core/theme.js?v=3.1.0"></script>
-    <script defer src="v3/core/game.js?v=3.1.0"></script>
-    <script defer src="v3/core/keyboard.js?v=3.1.0"></script>
-    <script defer src="v3/core/session.js?v=3.1.0"></script>
-    <script defer src="v3/ui/components.js?v=3.1.0"></script>
-    <script defer src="v3/ui/themes.js?v=3.1.0"></script>
-    <script defer src="v3/ui/views.js?v=3.1.0"></script>
-    <script defer src="v3/ui/editor.js?v=3.1.0"></script>
-    <script defer src="v3/app.js?v=3.1.0"></script>
-  </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to training</a>
-    <div id="app"><p class="loading">Opening the dojo…</p></div>
-    <div
-      id="announcer"
-      class="sr-only"
-      aria-live="polite"
-      aria-atomic="true"
-    ></div>
-    <noscript
-      ><p>
-        VIM Protocol needs JavaScript to run its local Vim terminal. Enable
-        JavaScript and reload.
-      </p></noscript
-    >
-    <a class="portfolio-return" href="/">Back to Coding Around</a>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="images/robot_happy.jpg">
+  <title>VIM PROTOCOL :: CYBER TRAINING SIMULATOR</title>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/cyberpunk-theme.css">
+  <link rel="stylesheet" href="css/vim-editor.css">
+  <link rel="stylesheet" href="css/ui-components.css">
+  <link rel="stylesheet" href="css/characters.css">
+  <link rel="stylesheet" href="css/mobile.css">
+
+  <link rel="stylesheet" href="css/debrief.css">
+
+  <!-- PDF generation (jsPDF) -->
+  <script src="vendor/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <p id="save-status" role="status" hidden></p>
+
+  <!-- Main Menu Screen -->
+  <div id="main-menu" class="main-menu">
+    <div class="menu-content">
+      <div class="menu-logo">
+        <div class="logo-text glitch" data-text="VIM PROTOCOL">VIM PROTOCOL</div>
+        <div class="logo-subtitle">CYBER TRAINING SIMULATOR</div>
+      </div>
+
+      <div class="menu-characters">
+        <div class="menu-character robot">
+          <img src="images/robot_happy.jpg" alt="BYTE the Robot">
+          <div class="char-name">BYTE</div>
+        </div>
+        <div class="menu-character ninja">
+          <img src="images/ninja.jpg" alt="BLADE the Ninja">
+          <div class="char-name">BLADE</div>
+        </div>
+      </div>
+
+      <div class="menu-tagline">
+        <p>Master the ancient art of VIM.</p>
+        <p>Choose your ally. Shape your destiny.</p>
+      </div>
+
+      <div class="menu-buttons">
+        <button id="menu-new-game" class="menu-btn primary">
+          <span class="btn-icon">▶</span> NEW GAME
+        </button>
+        <button id="menu-continue" class="menu-btn hidden">
+          <span class="btn-icon">↻</span> CONTINUE
+          <span id="menu-progress" class="btn-sub"></span>
+        </button>
+        <button id="menu-level-select" class="menu-btn">
+          <span class="btn-icon">≡</span> LEVEL SELECT
+        </button>
+        <button id="menu-preview" class="menu-btn">
+          <span class="btn-icon">♫</span> WATCH PREVIEW
+        </button>
+        <button id="menu-certificate" class="menu-btn hidden" style="border-color: #9d4edd; color: #9d4edd;">
+          <span class="btn-icon">⬇</span> DOWNLOAD CERTIFICATE
+        </button>
+      </div>
+
+      <div class="menu-footer"><a class="portfolio-return" href="/">Back to Coding Around</a>
+        <p>Press <kbd>N</kbd> for New Game • <kbd>C</kbd> for Continue • <kbd>L</kbd> for Levels</p>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="debrief" aria-labelledby="scene-name">
+    <div class="scene-stage">
+      <img class="scene-backdrop" alt="">
+      <div class="scene-atmosphere"></div>
+      <header class="scene-heading">
+        <span class="scene-level"></span>
+        <h2 id="scene-name" class="scene-title"></h2>
+      </header>
+      <div class="cast actor-left"><canvas width="627" height="627" aria-hidden="true"></canvas></div>
+      <div class="cast actor-right"><canvas width="627" height="627" aria-hidden="true"></canvas></div>
+      <div class="lesson-screen" aria-label="Vim demonstration">
+        <div><small></small><kbd></kbd></div>
+        <pre></pre>
+      </div>
+    </div>
+    <div class="scene-caption">
+      <strong class="speaking"></strong>
+      <p class="speech" aria-live="polite"></p>
+      <span class="scene-error" role="status"></span>
+    </div>
+    <progress value="0" max="1" aria-label="Scene progress"></progress>
+    <div class="scene-controls">
+      <button data-scene="pause">Pause</button>
+      <button data-scene="sound" aria-pressed="false">Mute</button>
+      <button data-scene="replay">Replay</button>
+      <button data-scene="next">Next line</button>
+      <span class="line-count"></span><span class="scene-next"></span>
+      <button data-scene="skip">Skip <kbd>Esc</kbd></button>
+    </div>
+    <audio preload="auto"></audio>
+  </dialog>
+
+  <!-- Modal for Mission Briefing -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">MISSION BRIEFING</h2>
+      </div>
+      <div class="modal-body" id="modal-body">
+        <!-- Dynamic content -->
+      </div>
+      <div class="modal-footer">
+        <button id="modal-btn" class="cyber-button">START MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Game Container -->
+  <div class="game-container">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="mission-title">
+        <span class="glitch" data-text="OPERATION: FIRST CONTACT">OPERATION: FIRST CONTACT</span>
+      </div>
+      <div class="level-info">
+        <div class="mobile-panel-toggles">
+          <button class="mob-panel-btn" id="mob-mission-btn">MISSION</button>
+          <button class="mob-panel-btn" id="mob-log-btn">LOG</button>
+        </div>
+        <span id="level-number">LEVEL 01</span>
+        <span class="separator">//</span>
+        <span id="timer">00:00</span>
+        <button id="skill-log-btn" class="menu-button">SKILL LOG</button>
+        <button id="restart-btn" class="menu-button">RETRY</button>
+        <button id="menu-btn" class="menu-button">MISSIONS</button>
+        <button id="home-btn" class="menu-button">HOME</button>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="content-area">
+
+      <!-- Left Panel: Mission Briefing -->
+      <div class="left-panel">
+        <div class="panel-header">
+          <span class="terminal-prompt">&gt;</span> MISSION BRIEFING
+        </div>
+        <div class="panel-content">
+          <div id="mission-story" class="mission-story">
+            <!-- Dynamic mission story -->
+          </div>
+
+          <div class="objectives-section">
+            <div class="section-title">OBJECTIVES:</div>
+            <div id="objectives-list" class="objectives-list">
+              <!-- Dynamic objectives -->
+            </div>
+          </div>
+
+          <div class="hints-section">
+            <div class="section-title">HINTS:</div>
+            <div id="hints-list" class="hints-list">
+              <!-- Dynamic hints -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Vim Editor -->
+      <div class="center-panel">
+        <div class="editor-header">
+          <span class="terminal-prompt">&gt;</span> VIM TERMINAL
+          <span id="vim-message" role="status"></span>
+          <span class="connection-status">
+            <span class="status-dot"></span> CONNECTED
+          </span>
+        </div>
+        <div id="vim-editor" class="vim-editor">
+          <!-- Vim simulator renders here -->
+        </div>
+      </div>
+
+      <!-- Right Panel: Command History & Stats -->
+      <div class="right-panel">
+        <div class="panel-header">
+          <span class="terminal-prompt">&gt;</span> COMMAND LOG
+        </div>
+        <div class="panel-content">
+          <div id="command-history" class="command-history">
+            <!-- Dynamic command history -->
+          </div>
+
+          <div class="stats-section">
+            <div class="section-title">STATS:</div>
+            <div id="stats-display" class="stats-display">
+              <div class="stat-item">
+                <span class="stat-label">Commands:</span>
+                <span id="stat-commands" class="stat-value">0</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Efficiency:</span>
+                <span id="stat-efficiency" class="stat-value">100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <div class="status-bar">
+      <div class="status-section">
+        <span id="mode-indicator" class="mode-indicator">-- NORMAL --</span>
+      </div>
+      <div class="status-section">
+        <span id="key-sequence" class="key-sequence"></span>
+      </div>
+      <div class="status-section">
+        <span id="cursor-position" class="cursor-position">Line 1, Col 1</span>
+      </div>
+      <div class="status-section">
+        <span id="progress-indicator" class="progress-indicator">Objectives: 0/0</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Mobile panel backdrop -->
+  <div id="mobile-backdrop" class="mobile-backdrop"></div>
+
+  <!-- Mobile virtual keyboard (mobile only, hidden on desktop via CSS) -->
+  <div id="mobile-vim-controls" class="mobile-vim-controls">
+    <div id="mobile-keypad" class="mobile-keypad hidden">
+      <div class="vk-row">
+        <button class="vk-key vk-esc-key" data-key="Escape">ESC</button>
+        <button class="vk-key" data-key="h">h</button>
+        <button class="vk-key" data-key="j">j</button>
+        <button class="vk-key" data-key="k">k</button>
+        <button class="vk-key" data-key="l">l</button>
+        <button class="vk-key" data-key="w">w</button>
+        <button class="vk-key" data-key="b">b</button>
+        <button class="vk-key" data-key="e">e</button>
+      </div>
+      <div class="vk-row">
+        <button class="vk-key" data-key="i">i</button>
+        <button class="vk-key" data-key="a">a</button>
+        <button class="vk-key" data-key="o">o</button>
+        <button class="vk-key" data-key="A">A</button>
+        <button class="vk-key" data-key="x">x</button>
+        <button class="vk-key" data-key="u">u</button>
+        <button class="vk-key" data-key="d">d</button>
+        <button class="vk-key" data-key="y">y</button>
+        <button class="vk-key" data-key="p">p</button>
+      </div>
+      <div class="vk-row">
+        <button class="vk-key" data-key="0">0</button>
+        <button class="vk-key" data-key="$">$</button>
+        <button class="vk-key" data-key="G">G</button>
+        <button class="vk-key" data-key="g">g</button>
+        <button class="vk-key" data-key="%">%</button>
+        <button class="vk-key" data-key="v">v</button>
+        <button class="vk-key" data-key="c">c</button>
+        <button class="vk-key" data-key="J">J</button>
+        <button class="vk-key" data-key=">>">&gt;&gt;</button>
+      </div>
+    </div>
+    <div class="vk-toolbar">
+      <button class="vk-esc-pill" id="vk-esc-pill" data-key="Escape">ESC</button>
+      <button id="vk-toggle" class="vk-toggle">⌨ KEYS</button>
+    </div>
+  </div>
+
+  <!-- Hidden input: captures soft keyboard text in INSERT mode on mobile -->
+  <input id="mobile-insert-input" type="text" autocomplete="off" autocorrect="off"
+    autocapitalize="none" spellcheck="false"
+    style="position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;top:-9999px;left:-9999px;">
+
+  <!-- Background Effects -->
+  <div class="bg-grid"></div>
+  <div class="scanline"></div>
+
+  <!-- Core Vim Scripts -->
+  <script src="js/vim/engine.js"></script>
+  <script src="js/vim/vim-simulator.js"></script>
+
+  <!-- Core Game Scripts -->
+  <script src="js/core/storage.js"></script>
+  <script src="js/core/telemetry.js"></script>
+  <script src="js/core/state-manager.js"></script>
+  <script src="js/core/game.js"></script>
+
+  <!-- Narrative System Scripts -->
+  <script src="js/narrative/characters.js"></script>
+  <script src="js/narrative/story-manager.js"></script>
+
+  <!-- Level System Scripts -->
+  <script src="js/levels/skill-catalog.js"></script>
+  <script src="js/levels/level-data.js"></script>
+  <script src="js/levels/mission-validator.js"></script>
+  <script src="js/levels/level-manager.js"></script>
+
+  <!-- UI Scripts -->
+  <script src="js/ui/modal.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/ui/skill-log.js"></script>
+  <script src="js/ui/terminal.js"></script>
+  <script src="js/ui/certificate-generator.js"></script>
+
+  <!-- Mobile panel drawer controls -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const leftPanel   = document.querySelector('.left-panel');
+      const rightPanel  = document.querySelector('.right-panel');
+      const backdrop    = document.getElementById('mobile-backdrop');
+      const missionBtn  = document.getElementById('mob-mission-btn');
+      const logBtn      = document.getElementById('mob-log-btn');
+
+      function closeAll() {
+        leftPanel.classList.remove('mobile-open');
+        rightPanel.classList.remove('mobile-open');
+        backdrop.classList.remove('active');
+        missionBtn && missionBtn.classList.remove('active');
+        logBtn && logBtn.classList.remove('active');
+        document.dispatchEvent(new Event('drawerChange'));
+      }
+
+      missionBtn && missionBtn.addEventListener('click', () => {
+        const opening = !leftPanel.classList.contains('mobile-open');
+        closeAll();
+        if (opening) {
+          leftPanel.classList.add('mobile-open');
+          backdrop.classList.add('active');
+          missionBtn.classList.add('active');
+          document.dispatchEvent(new Event('drawerChange'));
+        }
+      });
+
+      logBtn && logBtn.addEventListener('click', () => {
+        const opening = !rightPanel.classList.contains('mobile-open');
+        closeAll();
+        if (opening) {
+          rightPanel.classList.add('mobile-open');
+          backdrop.classList.add('active');
+          logBtn.classList.add('active');
+          document.dispatchEvent(new Event('drawerChange'));
+        }
+      });
+
+      backdrop && backdrop.addEventListener('click', closeAll);
+    });
+  </script>
+
+  <script src="js/ui/mobile.js"></script>
+
+  <script src="js/narrative/interludes.js"></script>
+  <script src="js/narrative/mouth-cues.js"></script>
+  <script src="js/narrative/debrief.js"></script>
+
+  <!-- Initialize Game -->
+  <script>
+    // Wait for DOM to be ready
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize the game
+      window.game = new Game();
+      window.game.init();
+    });
+  </script>
+
 </body>
 </html>
