@@ -81,18 +81,19 @@
         <span class="scene-level"></span>
         <h2 id="scene-name" class="scene-title"></h2>
       </header>
-      <div class="cast actor-left"><canvas width="627" height="627" aria-hidden="true"></canvas></div>
-      <div class="cast actor-right"><canvas width="627" height="627" aria-hidden="true"></canvas></div>
+      <div class="cast" aria-hidden="true"><canvas width="627" height="627"></canvas><span class="speed-lines"></span></div>
+      <div class="cast" aria-hidden="true"><canvas width="627" height="627"></canvas><span class="speed-lines"></span></div>
+      <div class="scene-caption">
+        <strong class="speaking"></strong>
+        <p class="speech" aria-live="polite"></p>
+      </div>
       <div class="lesson-screen" aria-label="Vim demonstration">
         <div><small></small><kbd></kbd></div>
         <pre></pre>
       </div>
+      <div class="ink-cut" aria-hidden="true"></div>
     </div>
-    <div class="scene-caption">
-      <strong class="speaking"></strong>
-      <p class="speech" aria-live="polite"></p>
-      <span class="scene-error" role="status"></span>
-    </div>
+    <span class="scene-error" role="status"></span>
     <progress value="0" max="1" aria-label="Scene progress"></progress>
     <div class="scene-controls">
       <button data-scene="pause">Pause</button>

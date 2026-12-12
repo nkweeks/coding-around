@@ -2,77 +2,69 @@
 // Seeking, pausing, a stalled decoder and replay therefore keep the same pose.
 const Debrief = (() => {
   const poses = ["idle", "point", "shock", "cheer"];
-  // Positions in one 627px square of each atlas, before mirroring the second actor.
+  // Local anchors in each 627px panel. The visor is the only anchor BLADE needs.
+  const eyeLevel = {
+    byte: [34, 42, 33, 37],
+    blade: [24, 37, 20, 36],
+    shell: [36, 40, 34, 37],
+  };
   const mouths = {
     byte: [
-      [347, 182, 32, 17, -0.27],
-      [339, 190, 35, 26, -0.23],
-      [329, 185, 22, 21, -0.29],
-      [321, 168, 33, 17, -0.26],
+      [354, 275, 46, -0.31],
+      [313, 324, 37, -0.12],
+      [342, 281, 44, -0.20],
+      [351, 297, 46, 0.18],
     ],
     shell: [
-      [340, 128, 17, 7, 0.04],
-      [334, 141, 19, 13, 0.02],
-      [275, 136, 16, 16, -0.38],
-      [321, 133, 19, 13, -0.12],
+      [367, 315, 46, -0.06],
+      [304, 327, 42, -0.06],
+      [356, 286, 41, -0.16],
+      [369, 297, 44, 0.08],
     ],
   };
-  // Rhubarb's English mouth chart. X and A are silence and closed lips.
+  // X and A leave the inked mouth closed. The other display
+  // and lip poses are driven by the same Rhubarb phoneme timings.
   const shapes = {
-    X: [0.72, 0.05],
-    A: [0.84, 0.055],
-    B: [0.9, 0.24],
-    C: [0.93, 0.54],
-    D: [0.83, 0.93],
-    E: [0.59, 0.68],
-    F: [0.4, 0.46],
-    G: [0.76, 0.23],
-    H: [0.91, 0.48],
+    X: [0.74, 0], A: [0.8, 0], B: [0.92, 0.25],
+    C: [0.92, 0.61], D: [0.84, 1], E: [0.62, 0.78],
+    F: [0.38, 0.52], G: [0.78, 0.19], H: [0.92, 0.48],
   };
   function drawMouth(ctx, actor, pose, shape) {
-    const [x, y, w, h, angle] = mouths[actor][pose];
+    const [x, y, width, angle] = mouths[actor][pose];
+    const [spread, open] = shapes[shape];
+    if (!open && actor === "shell") return;
+    const w = width * spread;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    const robot = actor === "byte";
-    const color = robot ? "#64ffff" : "#fff4e8";
-    const [width, open] = shapes[shape];
-    const rx = w * width,
-      ry = open * (robot ? 19 : 11);
-    const curve = (a, b) => {
-      ctx.beginPath();
-      ctx.ellipse(0, 0, a, b, 0, 0, 2 * Math.PI);
-      ctx.fill();
-    };
-    const cover = ctx.createRadialGradient(0, 0, 1, 0, 0, w * 1.21);
-    cover.addColorStop(0, robot ? "#54169c" : "#f6b18c");
-    cover.addColorStop(0.79, robot ? "#571598" : "#efac86");
-    cover.addColorStop(1, robot ? "#54169c00" : "#f6b18c00");
-    ctx.fillStyle = cover;
-    curve(w * 1.2, h * 1.19);
-    ctx.fillStyle = "#160d28";
-    curve(rx + 1.4, ry + 1.7);
-    if (open < 0.1) {
-      ctx.fillStyle = robot ? color : "#492537";
-      curve(rx, 0.92);
-    } else {
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = color;
-      if (robot) {
-        ctx.shadowBlur = 5;
-        ctx.shadowColor = color;
-        for (let i = -3; i <= 3; i++) {
-          const size = ry * (1 - 0.068 * i * i);
-          ctx.fillRect(i * rx * 0.265 - rx * 0.082, -size, rx * 0.17, 2 * size);
-        }
-      } else {
-        ctx.fillRect(-rx, -ry, rx * 2, ry * (shape === "G" ? 1.33 : 0.59));
-        ctx.fillStyle = "#ec666a";
-        ctx.translate(0, ry * 0.88);
-        curve(rx * 0.76, ry * (shape === "H" ? 0.93 : 0.44));
+    if (actor === "byte") {
+      // LED bars are printed straight onto the faceplate.
+      ctx.shadowColor = "#0affff";
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = "#9effff";
+      for (let i = -4; i <= 4; i++) {
+        const h = 2 + 17 * open * (1 - 0.045 * i * i);
+        ctx.fillRect(i*w/4 - w/12, -h, w/6, h*2);
       }
-      ctx.restore();
+    } else {
+      // The lip hinge follows the existing moustache. Grow down into the
+      // chin while preserving both inked corners of the smile.
+      const h = 32 * open;
+      ctx.beginPath();
+      ctx.moveTo(-w, 1);
+      ctx.bezierCurveTo(-w * 0.6, -6, w * 0.62, -6, w, 1);
+      ctx.bezierCurveTo(w * 0.7, h * 1.32, -w * 0.7, h * 1.32, -w, 1);
+      ctx.fillStyle = "#0a0411";
+      ctx.lineWidth = 3;
+      ctx.fill();
+      ctx.stroke();
+      ctx.clip();
+      ctx.fillStyle = "#fff3d5";
+      ctx.fillRect(-w * 0.86, -2, w * 1.72, shape === "G" ? 7 : 5);
+      ctx.fillStyle = "#db4945";
+      ctx.beginPath();
+      ctx.ellipse(-2, h, w * 0.64, h * (shape === "H" ? 0.7 : 0.31), 0, 0, 2*Math.PI);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -118,8 +110,26 @@ const Debrief = (() => {
       const speaker =
         actor === "ally" ? (path === "ninja" ? "blade" : "byte") : actor;
       const clip = scene.id + "-" + i + "-" + speaker;
-      return { speaker, pose, caption, clip, ...MOUTH_CUES[clip] };
+      const [effect, hit] = scene.panels[i];
+      return {
+        speaker, pose, caption, clip, effect, hit,
+        keysAt: scene.keysAt?.[i],
+        ...MOUTH_CUES[clip],
+      };
     });
+  }
+
+  // Preserve case in the lettering. Casing is part of the command.
+  function letterSpeech(node, text) {
+    const keys = /\b(gg|dd|dw|daw|cw|cc|yy|[hjklwbetfFrxoicpvVGJu]|(?<=capital )A|Control R|Escape)\b/g;
+    node.replaceChildren();
+    for (const [i, part] of text.split(keys).entries()) {
+      if (i % 2) {
+        const key = document.createElement("kbd");
+        key.textContent = part;
+        node.append(key);
+      } else node.append(part);
+    }
   }
 
   function shapeAt(cues, seconds) {
@@ -133,6 +143,7 @@ const Debrief = (() => {
 
   function framesOf(scene) {
     const vim = new VimEngine(scene.demo);
+    if (scene.start) vim.load(scene.demo, scene.start);
     let frame = { ...vim.getState(), label: "" };
     return scene.steps.map((keys) => {
       const frames = [frame];
@@ -182,11 +193,7 @@ const Debrief = (() => {
     });
     panel.querySelector("kbd").textContent = frame.label || "·";
     panel.querySelector("small").textContent = frame.mode;
-    const key = panel.querySelector("kbd");
-    if (key.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      key.animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], {
-        duration: 180,
-      });
+    panel.dataset.rows = frame.lines.length;
   }
 
   class Player {
@@ -195,6 +202,7 @@ const Debrief = (() => {
       this.audio = this.dialog.querySelector("audio");
       this.pauseButton = this.dialog.querySelector('[data-scene="pause"]');
       this.soundButton = this.dialog.querySelector('[data-scene="sound"]');
+      this.stage = this.dialog.querySelector(".scene-stage");
       this.screen = this.dialog.querySelector(".lesson-screen");
       this.cast = [...this.dialog.querySelectorAll(".cast")];
       this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -286,17 +294,17 @@ const Debrief = (() => {
       this.before = this.lines
         .slice(0, index)
         .reduce((t, line) => t + line.duration, 0);
-      this.dialog.querySelector(".speech").textContent = this.current.caption;
-      this.dialog.querySelector(".scene-stage").dataset.pose =
-        this.current.pose;
+      letterSpeech(this.dialog.querySelector(".speech"), this.current.caption);
+      this.stage.dataset.pose = this.current.pose;
       const speaker = this.current.speaker;
       this.dialog.querySelector(".speaking").textContent =
         speaker.toUpperCase();
       this.dialog.dataset.speaker = speaker;
-      this.dialog.dataset.shot = String((index + Number(this.scene.id)) % 3);
-      this.cast.forEach((el) =>
-        el.classList.toggle("talking", el.dataset.actor === speaker),
-      );
+      this.stage.dataset.side = this.cast[0].dataset.actor === speaker ? "left" : "right";
+      this.cast.forEach((el) => {
+        el.dataset.effect = this.current.effect;
+        el.classList.toggle("talking", el.dataset.actor === speaker);
+      });
       this.dialog.querySelector(".line-count").textContent =
         index + 1 + " / " + this.lines.length;
       this.dialog.querySelector(".scene-error").textContent = "";
@@ -386,61 +394,45 @@ const Debrief = (() => {
       const quiet = this.reduced.matches;
       this.dialog.querySelector("progress").value = progress;
       const steps = this.preview[this.index];
-      const fraction = t / current.duration;
-      const frame = Math.min(
-        steps.length - 1,
-        Math.floor(fraction * steps.length * 1.28),
-      );
+      // All cuts are absolute, so seeking backwards produces the same page.
+      const fraction = Math.min(1, t / current.duration);
+      const frame = current.keysAt
+        ? current.keysAt.filter(at => fraction >= at).length
+        : Math.min(steps.length - 1, Math.floor(fraction * steps.length * 1.25));
       demoFrame(this.screen, steps[frame], this.index + "-" + frame);
-      for (const [i, element] of this.cast.entries()) {
-        const id = element.dataset.actor;
+      const hit = current.hit ?? 0.45;
+      const after = t - current.duration * hit;
+      const settle = quiet ? 0 : Math.max(0, 1 - t / 0.28) ** 3;
+      const punch = quiet || after < 0 ? 0 : Math.max(0, 1 - after / 0.34) ** 3;
+      const lastKey = current.keysAt?.[frame - 1] ?? frame / (steps.length * 1.25);
+      const press = quiet || !frame ? 0 :
+        Math.max(0, 1 - (t - lastKey * current.duration) / 0.19);
+      const style = this.stage.style;
+      style.setProperty("--cut", settle.toFixed(3));
+      style.setProperty("--drift", quiet ? 0 : progress.toFixed(4));
+      style.setProperty("--impact", punch.toFixed(3));
+      style.setProperty("--press", press.toFixed(3));
+      for (const el of this.cast) {
+        const id = el.dataset.actor;
         const speaking = current.speaker === id;
         let pose = speaking ? poses.indexOf(current.pose) : 0;
         if (!quiet) {
-          if (speaking && t < 0.12) pose = 0;
-          if (speaking && fraction > 0.68 && pose === 2) pose = 1;
-          if (speaking && pose === 0 && fraction > 0.31 && fraction < 0.78)
-            pose = 1;
-          if (
-            !speaking &&
-            current.pose === "shock" &&
-            fraction > 0.38 &&
-            fraction < 0.78
-          )
-            pose = 2;
-          if (!speaking && current.pose === "cheer" && fraction > 0.64)
-            pose = 3;
+          // Cut from anticipation to the action drawing on the stressed
+          // phrase. Delay a shocked reaction until the reveal.
+          if (speaking && after < 0 && pose === 2) pose = 0;
+          if (speaking && after < 0 && pose === 3) pose = 1;
+          if (speaking && after >= 0 && pose < 2) pose = 1 - pose;
+          if (!speaking && after >= 0) {
+            pose = current.pose === "cheer" ? 2 : current.pose === "shock" ? 1 : 0;
+          }
         }
-        const beat = quiet ? 0 : Math.sin((this.before + t) * 3.4 + i * 1.7);
-        const pop = quiet ? 0 : Math.sin(Math.min(1, t / 0.32) * Math.PI);
-        const syllable = speaking && !quiet ? shapes[shape][1] : 0;
-        // BLADE punctuates a phrase with a short nod.
-        const nod =
-          speaking && id === "blade" && !quiet
-            ? Math.sin(
-                (Math.PI * Math.max(0, 1 - Math.abs(fraction - 0.78) / 0.16)) /
-                  2,
-              ) * 3.5
-            : 0;
-        const rise = speaking ? (current.pose === "cheer" ? 32 : 13) * pop : 0;
-        const emphasis = !quiet && speaking && (pose === 2 || pose === 3);
-        element.classList.toggle("emphasis", emphasis && t < 0.84);
-        element.style.setProperty(
-          "--bounce",
-          (beat * 3.5 + rise + syllable * 3).toFixed(2) + "px",
-        );
-        element.style.setProperty(
-          "--lean",
-          (beat * 1.15 + pop * (pose === 2 ? -8 : 3) + syllable + nod).toFixed(
-            2,
-          ) + "deg",
-        );
-        drawActor(
-          element.querySelector("canvas"),
-          id,
-          pose,
-          speaking ? shape : "X",
-        );
+        const reveal = !quiet && speaking && after >= 0 && after < 1.25;
+        el.classList.toggle("emphasis", reveal);
+        const zoom = quiet ? 1 : 1.01 + fraction * 0.09 + 0.17 * settle +
+          0.08 * punch + (after >= 0 && speaking ? 0.12 : 0);
+        el.style.setProperty("--zoom", zoom.toFixed(3));
+        el.style.setProperty("--eyes", eyeLevel[id][pose] + "%");
+        drawActor(el.querySelector("canvas"), id, pose, speaking ? shape : "X");
       }
     }
 

@@ -1,35 +1,40 @@
 // A beat is [speaker, pose, caption, optional pronunciation]. The small terminal
 // runs the miniature lesson on a separate buffer, never on the player's file.
+// Panels pair a lettering cue with the fraction of the line at which to cut.
+// Optional keysAt fractions align individual keystrokes to the spoken commands.
 const INTERLUDES = [
   {
     id: "01",
     location: "roof",
     title: "The long way down",
     demo: ["meet me", "on the roof", "bring snacks"],
+    start: { row: 0, col: 1 },
     steps: ["jj", "khl", "", "w"],
+    keysAt: [[0.16, 0.32], [0.075, 0.26, 0.44], [], [0.15]],
+    panels: [["Tap tap!", 0.29], ["Byte...", 0.65], ["?!", 0.43], ["Zip!", 0.19]],
     beats: [
       [
         "byte",
         "cheer",
-        "Two taps of j and we’re downstairs! I usually take the elevator.",
-        "Two taps of jay and we’re downstairs! I usually take the elevator.",
+        "Two taps of j, two lines down! Who needs an elevator?",
+        "Two taps of jay, two lines down! Who needs an elevator?",
       ],
       [
         "blade",
         "point",
-        "k takes you up. h and l move left and right. Why are you on the roof?",
-        "Kay takes you up. Aitch and ell move left and right. Why are you on the roof?",
+        "k takes you up. h left, l right. Byte… did you read the whole note?",
+        "Kay takes you up. Aitch left, ell right. Byte… did you read the whole note?",
       ],
       [
         "byte",
         "shock",
-        "The note said “meet me.” I’m still walking through the letters.",
+        "“Meet me on the roof.” Wait. There’s a third line?!",
       ],
       [
         "blade",
         "cheer",
-        "Try w. It jumps to the next word. Race you to the end of the message.",
-        "Try double you. It jumps to the next word. Race you to the end of the message.",
+        "Use w. It jumps to the next word. You owe me snacks.",
+        "Use double you. It jumps to the next word. You owe me snacks.",
       ],
     ],
   },
@@ -39,6 +44,8 @@ const INTERLUDES = [
     title: "One stop too far",
     demo: ["last train home", "tickets please", "next stop"],
     steps: ["wwbe", "", "0$", "ggG"],
+    keysAt: [[0.13, 0.22, 0.47, 0.81], [], [0.38, 0.65], [0.22, 0.31, 0.51]],
+    panels: [["Zip!", 0.2], ["End?!", 0.62], ["Zoom!", 0.48], ["Ding!", 0.76]],
     beats: [
       [
         "blade",
@@ -70,6 +77,7 @@ const INTERLUDES = [
     title: "The tiny target",
     demo: ["   gate (west)", "backup"],
     steps: ["0^$", "", "0f(", "$F("],
+    panels: [["Tick!", 0.36], ["?!", 0.45], ["Snap!", 0.24], ["Back!", 0.32]],
     beats: [
       [
         "shell",
@@ -101,6 +109,7 @@ const INTERLUDES = [
     title: "Mind the gap",
     demo: ["gate{east}", "exit <here>"],
     steps: ["f{0t{", "", "G0f<"],
+    panels: [["Skrrt!", 0.54], ["My scarf?!", 0.34], ["Go!", 0.33]],
     beats: [
       [
         "byte",
@@ -122,6 +131,7 @@ const INTERLUDES = [
     title: "A letter out of place",
     demo: ["exam passed", ">> alpha <<", "trZue"],
     steps: ["2Gf<", "", "j02lx", ""],
+    panels: [["Pass!", 0.62], ["Z?!", 0.42], ["Snip!", 0.68], ["Whew!", 0.56]],
     beats: [
       [
         "blade",
@@ -146,8 +156,9 @@ const INTERLUDES = [
     id: "06",
     location: "core",
     title: "A very empty invitation",
-    demo: ["hey!", "bad line", "party"],
-    steps: ["$xjdd", "", "Omeet here<Esc>"],
+    demo: ["hey!", "old address", "party"],
+    steps: ["$xj0dwdd", "", "omeet here<Esc>"],
+    panels: [["Chop!", 0.69], ["Oops!", 0.34], ["Clack!", 0.25]],
     beats: [
       [
         "shell",
@@ -172,8 +183,9 @@ const INTERLUDES = [
     id: "07",
     location: "train",
     title: "Wrong address",
-    demo: ["platform six"],
-    steps: ["A!<Esc>", "", "", "0wcwtwo<Esc>"],
+    demo: ["platform "],
+    steps: ["Asix<Esc>", "", "", "0wcwtwo<Esc>"],
+    panels: [["Click!", 0.35], ["Two?!", 0.45], ["Again?!", 0.35], ["Rush!", 0.73]],
     beats: [
       [
         "byte",
@@ -195,8 +207,9 @@ const INTERLUDES = [
     id: "08",
     location: "roof",
     title: "The duplicate",
-    demo: ["pass: A", "copy here"],
-    steps: ["fArB", "", "0yyGp"],
+    demo: ["card: A", "old"],
+    steps: ["cwpass<Esc>jcccopy<Esc>k$rB", "", "0yyGp"],
+    panels: [["Fix!", 0.5], ["Copy?!", 0.61], ["Pop!", 0.69]],
     beats: [
       [
         "blade",
@@ -223,6 +236,7 @@ const INTERLUDES = [
     title: "Keep the backup",
     demo: ["safe copy", "tracking", "backup"],
     steps: ["yyGp", "", "ggjdd"],
+    panels: [["Pop!", 0.63], ["Both?!", 0.29], ["Snip!", 0.47]],
     beats: [
       [
         "byte",
@@ -245,6 +259,7 @@ const INTERLUDES = [
     title: "A vanishing act",
     demo: ["crew roster", "ZERO", "BLADE"],
     steps: ["", "jdd", "u<C-r>u"],
+    panels: [["Clear!", 0.4], ["Who?!", 0.29], ["Undo!", 0.21]],
     beats: [
       [
         "blade",
@@ -266,6 +281,7 @@ const INTERLUDES = [
     title: "Two versions of the truth",
     demo: ["ZERO", "BYTE", "BLADE"],
     steps: ["jddu<C-r>u", "", "jvllV"],
+    panels: [["Zip!", 0.24], ["What?!", 0.28], ["Mark!", 0.41]],
     beats: [
       ["shell", "cheer", "Undo, redo, undo. Everyone’s back on the roster."],
       [
@@ -286,7 +302,8 @@ const INTERLUDES = [
     location: "roof",
     title: "Pick a side",
     demo: ["evidence [A]", "evidence [B]"],
-    steps: ["vll", "Vj", "<Esc>gg", "0f["],
+    steps: ["Vj", "", "<Esc>gg", "0f["],
+    panels: [["Tick!", 0.54], ["Tick?!", 0.35], ["Clue!", 0.45], ["Pick!", 0.67]],
     beats: [
       [
         "byte",
@@ -313,6 +330,7 @@ const INTERLUDES = [
     title: "Second sight",
     demo: ["log: gate: 9", "east", "west", "roof", "shop", "base"],
     steps: ["f:;", "", "6G"],
+    panels: [["Bip!", 0.57], ["Tick tick", 0.47], ["Zoom!", 0.62]],
     beats: [
       [
         "ally",
@@ -336,8 +354,9 @@ const INTERLUDES = [
     id: "14",
     location: "roof",
     title: "The list",
-    demo: ["alpha", "beta", "safe", "trace"],
-    steps: ["3j2kG", "", "dd"],
+    demo: ["keep", "keep", "wipe", "keep"],
+    steps: ["3j2G", "", "jdd"],
+    panels: [["Jump!", 0.37], ["Leaked?!", 0.39], ["Snip!", 0.34]],
     beats: [
       [
         "shell",
@@ -361,8 +380,9 @@ const INTERLUDES = [
     id: "15",
     location: "train",
     title: "A smaller eraser",
-    demo: ["wipe", 'keep "old"'],
-    steps: ["dd", "", 'ci"new<Esc>'],
+    demo: ["wipe", "wipe", "wipe", "wipe", "keep \"old\""],
+    steps: ["dddddddd", "", "ci\"new<Esc>"],
+    panels: [["Safe!", 0.31], ["Hold it!", 0.29], ["Click!", 0.46]],
     beats: [
       [
         "ally",
@@ -388,6 +408,7 @@ const INTERLUDES = [
     title: "Leave the frame",
     demo: ["call(old)", "one extra word"],
     steps: ["f(ci(new<Esc>", "j0w", "daw"],
+    panels: [["Clean!", 0.34], ["And?", 0.32], ["Zap!", 0.24]],
     beats: [
       [
         "shell",
@@ -407,8 +428,9 @@ const INTERLUDES = [
     id: "17",
     location: "train",
     title: "Loose ends",
-    demo: ["route(old)", "next", "stop"],
+    demo: ["route(old)", "hold", "on"],
     steps: ["f(di(", "j", "J>>"],
+    panels: [["Poof!", 0.4], ["Hold on!", 0.58], ["Click!", 0.33]],
     beats: [
       [
         "ally",
@@ -432,8 +454,9 @@ const INTERLUDES = [
     id: "18",
     location: "core",
     title: "A perfect match",
-    demo: ["open", "{", "  { }", "}"],
-    steps: ["J>><<", "", "$%"],
+    demo: ["open", "{", "  { }", "  call", "}"],
+    steps: ["J>><<jddpgg", "", "$%"],
+    panels: [["Swap!", 0.56], ["?!", 0.51], ["Match!", 0.39]],
     beats: [
       [
         "shell",
@@ -457,8 +480,10 @@ const INTERLUDES = [
     id: "19",
     location: "core",
     title: "The last switch",
-    demo: ["main {", "  on", "}"],
-    steps: ["$%", "k^cwoff<Esc>", "G"],
+    demo: ["a true", "b true", "c true", "main {", "  run", "}"],
+    start: { row: 3, col: 0 },
+    steps: ["$%", "ggwcwfalse<Esc>j0w.j0w.j3dd", "G"],
+    panels: [["Click!", 0.27], ["Three!", 0.32], ["Go!", 0.51]],
     beats: [
       [
         "ally",
@@ -482,8 +507,9 @@ const INTERLUDES = [
     id: "20",
     location: "roof",
     title: "Off the grid",
-    demo: ["mode true", "old loop", "free"],
-    steps: ["wcwfalse<Esc>jddG", "", "", ""],
+    demo: ["a true", "b true", "c true", "old loop", "free"],
+    steps: ["wcwfalse<Esc>j0w.j0w.jddG", "", "", ""],
+    panels: [["Free!", 0.63], ["...", 0.44], ["Bravo!", 0.53], ["Snacks!", 0.57]],
     beats: [
       [
         "shell",
