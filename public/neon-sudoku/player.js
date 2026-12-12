@@ -457,7 +457,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
         if(!current()||width===options.clientWidth)return
         width=options.clientWidth
         holder.replaceChildren()
-        sdk.renderButton(holder,{type:'standard',text:'signin_with',theme:'outline',size:'large',
+        sdk.renderButton(holder,{type:'standard',text:'signin_with',theme:'filled_black',size:'large',
           shape:'pill',logo_alignment:'center',width})
       }
       draw()
