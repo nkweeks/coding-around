@@ -1,5 +1,6 @@
 import { dailySeed, decode, explain, generate, levels, pack, peers, solve } from './puzzle.js'
-import { journal, today } from './daily.js'
+import { journal, today } from './daily.js?v=accounts1'
+import { playerAccount } from './player.js'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')
@@ -33,15 +34,26 @@ function seconds() {
   return game.elapsed + (started == null ? 0 : Math.floor((performance.now() - started) / 1000))
 }
 
-function save() {
+function currentSnapshot() {
   const snapshots = {}
   for (const name of slots) {
     const board = games[name]
     if (!board || board.finished) continue
-    snapshots[name] = { ...board, solution: undefined, elapsed: board === game ? seconds() : board.elapsed }
+    const {puzzle,cells,notes,hints,mistakes,label,target}=board
+    snapshots[name] = { puzzle,cells:cells.slice(),notes:notes.slice(),hints,mistakes,label,target,
+      elapsed: board === game ? seconds() : board.elapsed }
+  }
+  return {slot:slot||null,games:snapshots}
+}
+
+function save() {
+  const snapshot=currentSnapshot()
+  if(account.active()){
+    account.queue(snapshot)
+    return
   }
   try {
-    localStorage.setItem(key, JSON.stringify({ slot, games: snapshots }))
+    localStorage.setItem(key, JSON.stringify(snapshot))
   } catch {
     unavailable()
   }
@@ -317,7 +329,7 @@ byId('daily').onclick = daily
 byId('new').onclick = newGame
 
 document.addEventListener('keydown', event => {
-  if (menu.open || !game || game.finished || event.ctrlKey || event.metaKey || event.altKey) return
+  if (menu.open || byId('account').open || !game || game.finished || event.ctrlKey || event.metaKey || event.altKey) return
   const { key } = event
   if (step) {
     if (key === 'Escape') dismissStep()
@@ -341,16 +353,35 @@ document.addEventListener('keydown', event => {
   event.preventDefault()
 })
 
-try {
-  const saved = JSON.parse(localStorage.getItem(key))
+function restoredGames(saved) {
+  const restored={}
   for (const name of slots) {
-    if (saved?.games?.[name]) games[name] = restore(saved.games[name])
+    if (saved?.games?.[name]) {
+      const result=restore(saved.games[name])
+      if(result)restored[name]=result
+    }
   }
-  if (slots.includes(saved?.slot)) slot=saved.slot
-} catch {
-  unavailable()
+  return restored
 }
-let difficulty=games.solo?.label in levels ? games.solo.label : 'Medium'
+function localGames(){
+  try {return JSON.parse(localStorage.getItem(key))||{}}
+  catch {unavailable();return {}}
+}
+function install(saved) {
+  for(const name of slots)delete games[name]
+  Object.assign(games,restoredGames(saved))
+  slot=slots.includes(saved?.slot)?saved.slot:undefined
+  game=null
+  step=null
+  started=null
+  selected=-1
+  pencil=false
+  menu.close()
+  byId('playing').hidden=true
+  byId('home').hidden=false
+}
+install(localGames())
+let difficulty=Object.hasOwn(levels,games.solo?.label) ? games.solo.label : 'Medium'
 function pick(name){
   difficulty=name
   for(const chip of byId('levels').children) chip.setAttribute('aria-pressed',String(chip.textContent===name))
@@ -371,6 +402,7 @@ function home(){
   byId('playing').hidden=true
   byId('home').hidden=false
   progress.paint()
+  if(account.active())account.flush()
   window.scrollTo(0,0)
 }
 byId('start').onclick=()=>replace('solo',()=>start('solo',generate(levels[difficulty]),difficulty))
@@ -383,7 +415,22 @@ byId('invite').onclick=()=>{
 }
 byId('back-home').onclick=home
 byId('today-play').onclick=daily
+const account=playerAccount({
+  currentSnapshot,playing:()=>!!game,pause:home,
+  install(saved){
+    install(saved)
+    pick(Object.hasOwn(levels,games.solo?.label)?games.solo.label:'Medium')
+  },
+  guest(){
+    const saved=localGames()
+    const guest=restoredGames(saved)
+    for(const item of Object.values(guest))delete item.solution
+    return {games:guest,slot:saved.slot||null,days:progress.guestDays()}
+  },
+  repaint(){ progress.paint() },
+})
 const progress=journal({
+  account,
   current(){
     const b=games.daily
     if(!b || b.finished || b.label!=='Daily · '+today())return null
@@ -410,14 +457,19 @@ const progress=journal({
     }
   }
 })
+account.start()
 setInterval(()=>{if(game)updateTimer()}, 1000)
-window.addEventListener('pagehide', save)
+window.addEventListener('pagehide', ()=>{
+  if(game && !game.finished)save()
+  if(account.active())account.flush(true)
+})
 document.addEventListener('visibilitychange', () => {
   if(!game) {if(!document.hidden)progress.paint();return}
   if (document.hidden && started != null) {
     game.elapsed = seconds()
     started = null
     save()
+    if(account.active())account.flush(true)
   } else if (!document.hidden && !game.finished && started == null) {
     started = performance.now()
   }

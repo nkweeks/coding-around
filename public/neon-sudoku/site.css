@@ -271,3 +271,40 @@ button svg,h2 svg { width:1.15em;height:1.15em;fill:currentColor;vertical-align:
 @media (max-width:375px) { #home #sync svg {display:none} #level {flex-basis:calc(100% - 50px)} #explain {margin-left:auto} .play #home h1 {font-size:6.8vw} #journal {padding:14px} }
 @media (max-height:500px) and (min-width:581px) { .play #playing {grid-template-columns:1fr} #playing h1 {display:none} .toolbar {justify-content:space-between} .board {width:min(100%,max(242px,100svh - 106px))} }
 @media (prefers-reduced-motion:reduce) { .lights rect {animation-play-state:paused} }
+
+/* The account entry point remains separate from public puzzle sharing. */
+.player-nav { display:flex;align-items:center;gap:clamp(12px,2.5vw,32px) }
+#player-open {
+  display:inline-flex;align-items:center;justify-content:center;color:var(--cyan);
+  background:#111725;border-color:#254256;min-height:40px;padding:6px 14px;
+  font-size:.94rem;white-space:nowrap
+}
+#player-open.linked-player { color:#78f8cf;border-color:#287665 }
+#account { width:min(94vw,430px);max-height:90svh;overflow-y:auto;padding:clamp(19px,4vw,28px);border-color:#393758 }
+.account-mark { font-size:2.6rem;height:42px;display:flex;align-items:center;margin-bottom:14px }
+.account-mark .tiles { display:block }
+#account-title { font-size:1.5rem;line-height:1.25;letter-spacing:-.03em }
+#account-description,#account-options p { color:#c4c8e0;line-height:1.55;font-size:1rem;margin:10px 0 18px }
+#account-options { display:grid;gap:10px;min-width:0 }
+#account-options[inert] { opacity:.65 }
+#account-options button { min-height:48px;font-size:1rem }
+#account-options .subtle { min-height:40px;background:none;color:var(--cyan);border:0 }
+#account-options .danger { color:#ff9caf }
+#account-options .board-list { white-space:pre-line;margin:0 0 6px;font-size:.9rem }
+#account-options input,.backup-code { font:1rem/1.5 ui-monospace,monospace;padding:12px;background:#090913;border:1px solid #3b3a59;border-radius:12px;color:#f4f5ff;width:100%;min-width:0;overflow-wrap:anywhere }
+.backup-code { user-select:all;color:#ffd06c;font-weight:600 }
+#account-feedback:not(:empty),#save-notice { font-size:.93rem;color:#ffce68;padding:10px 0;line-height:1.45 }
+#save-notice { text-align:center;padding-inline:12px }
+.account-policy { color:var(--muted);display:flex;gap:20px;font-size:.83rem;margin-top:18px;border-top:1px solid var(--line);padding-top:14px;justify-content:center }
+.account-policy a { color:inherit }
+@media (max-width:500px) {
+  .player-nav>a {display:none}
+  #player-open { font-size:.83rem;padding:6px 10px }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #player-open { min-height:30px;font-size:.82rem;padding:3px 10px }
+}
+@media (max-width:345px) {
+  #player-open svg {display:none}
+  #player-open {padding-inline:7px}
+}

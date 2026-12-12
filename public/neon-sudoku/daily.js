@@ -61,10 +61,11 @@ async function request(op,token,extra={}) {
   return r.json()
 }
 
-export function journal({current,load,update}) {
+export function journal({current,load,update,account}) {
   const dialog=byId('journal'), message=byId('sync-message')
   let days={},token=null,cloud=null,day=today(),month,queued=Promise.resolve()
-  const isDone=()=>today() in days
+  const historyDays=()=>account.days() ?? days
+  const isDone=()=>today() in historyDays()
   function read() {
     try {days=mergeDays(days,JSON.parse(localStorage.getItem(key)))} catch { /* in-memory progress */ }
   }
@@ -76,10 +77,11 @@ export function journal({current,load,update}) {
   }
   function paint() {
     read()
-    const result=stats(days)
+    const result=stats(historyDays())
     for (const k of ['streak','total','best']) byId(k).textContent=result[k]
     byId('today-date').textContent=today()
-    byId('sync').classList.toggle('connected',!!token)
+    byId('sync').classList.toggle('connected',!!token || account.active())
+    byId('sync-title').textContent=account.active()?account.status():'Daily Sync'
     byId('unlinked').hidden=!!token
     byId('linked').hidden=!token
     byId('send').disabled=!current() || isDone() || !cloud
@@ -123,7 +125,7 @@ export function journal({current,load,update}) {
     const when=today(), who=token
     return perform(async()=>{
       if(when!==today())return
-      if (!token) {summary((await request('summary')).summary);return}
+      if (!token || account.active()) {summary((await request('summary')).summary);return}
       if (who && who!==token)return
       const local=Object.fromEntries(Object.entries(days).filter(([d])=>d<=when))
       apply(await request('sync',token,{days:local,event,seconds}))
@@ -164,6 +166,7 @@ export function journal({current,load,update}) {
     })
   }
   function draw() {
+    const days=historyDays()
     const dates=byId('dates')
     const y=month.getFullYear(),m=month.getMonth()
     byId('month').textContent=month.toLocaleDateString('en-US',{month:'long',year:'numeric'})
@@ -195,14 +198,14 @@ export function journal({current,load,update}) {
     month=new Date(now.getFullYear(),now.getMonth(),1)
     dialog.showModal()
     paint()
-    if(token)sync()
+    if(token && !account.active())sync()
   }
   byId('prev').onclick=()=>{month.setMonth(month.getMonth()-1);draw()}
   byId('next').onclick=()=>{month.setMonth(month.getMonth()+1);draw()}
   byId('journal-close').onclick=()=>dialog.close()
   dialog.onclose=hideCode
   byId('history').onclick=()=>open(true)
-  byId('sync').onclick=()=>open(false)
+  byId('sync').onclick=()=>account.active()?account.open():open(false)
   byId('create').onclick=()=>connect(true)
   byId('connect').onclick=()=>connect(false)
   byId('disconnect').onclick=()=>disconnect(false)
@@ -232,9 +235,10 @@ export function journal({current,load,update}) {
   setInterval(()=>{
     if(today()!==day){ day=today();paint();sync() }
   },15000)
-  return {paint,started(d){if(d===today()&&token)sync('start')},
+  return {paint,guestDays:()=>({...days}),started(d){if(d===today()&&token&&!account.active())sync('start')},
     finish(d,n){
       if(d!==today())return
+      if(account.active()) { account.complete(d,n);paint();return }
       remember({[d]:Math.max(1,n)})
       paint()
       if(token)sync('finish',Math.max(1,Math.min(n,86400)))

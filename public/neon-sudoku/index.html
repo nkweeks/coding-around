@@ -2,20 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://sudoku-auth.coding-around.com https://9o1zcs1a4a.execute-api.us-east-1.amazonaws.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080810">
   <meta name="description" content="Play free Sudoku with four difficulties, a daily challenge, pencil notes, hints and shareable puzzles.">
   <title>Neon Sudoku Showdown · Coding Around</title>
   <link rel="icon" href="/coding-around-mark.svg?v=2">
   <link rel="canonical" href="https://coding-around.com/neon-sudoku">
-  <link rel="stylesheet" href="/neon-sudoku/site.css">
-  <script type="module" src="/neon-sudoku/game.js"></script>
+  <link rel="stylesheet" href="/neon-sudoku/site.css?v=accounts1">
+  <script type="module" src="/neon-sudoku/game.js?v=accounts1"></script>
 </head>
 <body class="play">
   <header>
     <a class="brand" href="/"><img src="/coding-around-mark.svg?v=2" width="58" height="32" alt="">Coding Around</a>
-    <a href="https://apps.apple.com/app/id6782241344">View on App Store ↗</a>
+    <nav class="player-nav" aria-label="Account">
+      <a href="https://apps.apple.com/app/id6782241344">App Store ↗</a>
+      <button type="button" id="player-open" aria-haspopup="dialog" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#person"/></svg><span id="player-name">Sign in</span>
+      </button>
+    </nav>
   </header>
+  <div id="save-notice" role="status" hidden></div>
   <main id="home">
     <svg class="symbols" aria-hidden="true"><defs>
       <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M3 21v-2a9 6 0 0 1 18 0v2Z"/></symbol>
@@ -28,7 +35,7 @@
       <svg class="lights" aria-hidden="true"><rect pathLength="900" /><rect pathLength="900" /><rect pathLength="900" /></svg>
       <div class="home-top">
         <h1 aria-label="Neon Sudoku Showdown"><span class="tiles" aria-hidden="true"></span>SUDOKU</h1>
-        <button id="sync"><svg><use href="#sync-icon"/></svg>Daily Sync</button>
+        <button id="sync"><svg><use href="#sync-icon"/></svg><span id="sync-title">Daily Sync</span></button>
       </div>
       <div class="home-layout">
         <section class="solo-panel">
@@ -100,6 +107,15 @@
     </div>
     <p class="help">Select a cell, then tap a number or use keys 1–9. Use N for notes and Backspace to erase.</p>
   </main>
+  <dialog id="account" aria-labelledby="account-title">
+    <button class="close" type="button" id="account-close" aria-label="Close account panel">×</button>
+    <div class="account-mark" aria-hidden="true"><span class="tiles"></span></div>
+    <h2 id="account-title">Your Sudoku account</h2>
+    <p id="account-description"></p>
+    <div id="account-options"></div>
+    <p role="status" id="account-feedback"></p>
+    <div class="account-policy"><a href="/neon-sudoku/privacy" target="_blank" rel="noopener">Privacy</a><a href="/neon-sudoku/terms" target="_blank" rel="noopener">Terms</a></div>
+  </dialog>
   <dialog id="journal" aria-labelledby="journal-title">
     <button class="close" id="journal-close" aria-label="Close">×</button>
     <h2 id="journal-title">Daily history</h2>
@@ -109,9 +125,9 @@
       <p id="record"></p>
     </div>
     <div id="cloud-panel" hidden>
-      <p>Link your daily calendar and best times across iPhone, iPad and web. Daily starts, first finishes and return visits count toward group totals. Boards transfer only when you send them.</p>
+      <p>This separate link code shares daily history with other browsers and supported iOS versions. It does not sign you into a web account. Daily starts, first finishes and returns contribute to group totals. Boards transfer only when you send them.</p>
       <div id="unlinked">
-        <button id="create" class="primary">Create free profile</button>
+        <button id="create" class="primary">Create Daily Sync code</button>
         <label for="secret">Already have a private code?</label>
         <input id="secret" type="password" autocomplete="off" spellcheck="false" maxlength="48" placeholder="Paste your link code">
         <button id="connect">Link and merge daily history</button>
