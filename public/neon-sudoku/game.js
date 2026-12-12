@@ -4,7 +4,7 @@ import { playerAccount } from './player.js?v=saves1'
 import { celebrate } from './victory.js?v=motion1'
 import { correctCounts, completedAt, celebrateMove, clearMilestone } from './milestones.js?v=motion1'
 import { sound, setUpSound } from './sound.js?v=motion1'
-import { menuScene } from './menu-scene.js?v=motion1'
+import { menuScene } from './menu-scene.js?v=grid1'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')
@@ -12,7 +12,7 @@ const key = 'neon-sudoku.games.v1'
 const slots = ['solo', 'daily', 'shared']
 const games = {}
 setUpSound(byId('sound'))
-const spin=menuScene(byId('home'),byId('menu-scene'),byId('spin-cube'))
+const replayGrid=menuScene(byId('home'),byId('menu-scene'),byId('menu-grid'))
 const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 let slot
 let game
@@ -440,7 +440,7 @@ function pick(name){
   for(const chip of byId('levels').children) chip.setAttribute('aria-pressed',String(chip.textContent===name))
 }
 Object.keys(levels).forEach((name,i)=>{
-  const chip=button(name,()=>{pick(name);spin();sound('level',i+1)})
+  const chip=button(name,()=>{pick(name);replayGrid();sound('level',i+1)})
   chip.style.setProperty('--accent',['#34d399','#22d3ee','#b491ff','#f472b6'][i])
   byId('levels').append(chip)
 })
