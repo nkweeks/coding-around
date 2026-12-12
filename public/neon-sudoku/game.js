@@ -1,6 +1,6 @@
 import { dailySeed, decode, explain, generate, levels, pack, peers, solve } from './puzzle.js'
 import { journal, today } from './daily.js?v=accounts2'
-import { playerAccount } from './player.js?v=profile2'
+import { playerAccount } from './player.js?v=saves1'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')
@@ -435,6 +435,14 @@ function resumeAfterAccount(){
 }
 const account=playerAccount({
   currentSnapshot,playing:()=>!!game,pause:pauseForAccount,resume:resumeAfterAccount,
+  alignTimers(saved){
+    for(const [name,copy] of Object.entries(saved.games)){
+      const board=games[name]
+      if(!board||board.finished)continue
+      const elapsed=board===game?seconds():board.elapsed
+      board.elapsed+=Math.max(0,copy.elapsed-elapsed)
+    }
+  },
   install(saved){
     install(saved)
     pick(Object.hasOwn(levels,games.solo?.label)?games.solo.label:'Medium')
@@ -484,6 +492,7 @@ async function enterSite(){
   }
   const name=[slot,...slots].find(n=>games[n]&&!games[n].finished)
   if(name)switchTo(name,games[name],true)
+  else if(account.reviewing())byId('home').hidden=false
   else start('solo',generate(levels.Medium),'Medium')
 }
 enterSite()

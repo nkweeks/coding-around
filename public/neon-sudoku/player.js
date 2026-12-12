@@ -1,4 +1,5 @@
 import { mergeDays } from './daily.js?v=accounts2'
+import { matchingProgress } from './saves.js?v=saves1'
 
 const endpoint = 'https://sudoku-auth.coding-around.com/account'
 const by = id => document.getElementById(id)
@@ -141,7 +142,7 @@ function action(title,fn,css) {
   return b
 }
 
-export function playerAccount({install,guest,repaint,playing,pause,resume,currentSnapshot}) {
+export function playerAccount({install,guest,repaint,playing,pause,resume,currentSnapshot,alignTimers}) {
   const modal=by('account'), options=by('account-options'), error=by('account-feedback')
   let user=null, days={}, pending=null, remote=null, saving=null, timer, reading=false
   let busy=false, mustSaveKey=false, revision=0, lastCheck=0, expired=false
@@ -160,6 +161,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   }
   const supported=!!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials)
   const active=()=>Boolean(user)
+  const reviewing=()=>!!remote
   const status=()=>expired?'Sign in again':remote?'Review saves':pending?'Sync pending':'Saved'
   function notice(text=''){
     by('save-notice').textContent=text
@@ -167,9 +169,11 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   }
   function render(){
     const button=by('player-open')
-    by('player-name').textContent=profile?.name||(user?'My account':'Sign in')
+    by('player-name').textContent=remote?'Review saves':profile?.name||(user?'My account':'Sign in')
     button.classList.toggle('linked-player',active())
-    button.title=profile?.name?'My account · '+profile.name:''
+    button.classList.toggle('needs-review',reviewing())
+    by('sync').classList.toggle('needs-review',reviewing())
+    button.title=remote?'Sync paused. Compare unfinished puzzles.':profile?.name?'My account · '+profile.name:''
     if(profile!==renderedProfile){
       renderedProfile=profile
       button.querySelector('.player-avatar')?.remove()
@@ -184,6 +188,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   }
   function screen(title,description,...nodes){
     stopGoogle()
+    modal.classList.toggle('save-review',nodes.some(node=>node.classList.contains('save-choice')))
     by('account-title').textContent=title
     by('account-description').textContent=description
     error.textContent=''
@@ -215,12 +220,31 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     clearTimeout(timer)
     if(user && pending && !remote)timer=setTimeout(()=>flush(),ms)
   }
+  function cachePending(){
+    if(!store(cacheKey(user.id),{version:2,review:!!remote,revision,progress:pending})){
+      notice('Device storage unavailable. Stay online until your changes sync.')
+    }
+  }
   function queue(snapshot){
     if(!user)return
     pending={...snapshot,days:{...days}}
-    if(!store(cacheKey(user.id),{revision,progress:pending}))notice('Device storage unavailable. Stay online until your changes sync.')
+    cachePending()
     render()
     flushSoon()
+  }
+  function reconcile(local,copy){
+    const match=matchingProgress(local,copy.progress)
+    if(!match)return false
+    revision=copy.revision
+    days=match.progress.days
+    alignTimers(match.progress)
+    if(match.needsSave)queue(match.progress)
+    else{
+      pending=null
+      store(cacheKey(user.id),null)
+      render()
+    }
+    return true
   }
   function flush(background=false){
     if(saving)return saving
@@ -236,16 +260,17 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
         if(pending===value){
           pending=null
           store(cacheKey(id),null)
-        }else store(cacheKey(id),{revision,progress:pending})
+        }else cachePending()
         notice()
       }catch(e){
         if(user?.id!==id)return
         if(e.message==='conflict'){
           try {
             const copy=await api({op:'read',id})
-            if(copy.id===user?.id)remote=copy
-          }catch{ /* keep local changes */ }
-          notice(remote?'Another save exists. Open My account to choose a copy.':'Sync pending. Try again when connected.')
+            if(copy.id!==user?.id)return
+            notice()
+            if(!reconcile(pending,copy))remote=copy
+          }catch{notice('Sync pending. Try again when connected.')}
         } else if(e.message==='signed-out'){
           expired=true
           notice('Session ended. Sign in again through My account to sync.')
@@ -296,12 +321,16 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     const local=readLocal(cacheKey(data.id))
     apply(data)
     if(local?.progress){
-      days=mergeDays(days,local.progress.days)
-      if(local.revision!==revision){
-        remote=data
-        notice('Another save exists. Choose a copy in My account.')
-      }
       install(local.progress)
+      if(reconcile(local.progress,data))return
+      days=mergeDays(days,local.progress.days)
+      // Old clients sometimes recorded the cloud revision before the player made a choice.
+      const uncertain=local.version!==2&&revision>0&&Object.keys(data.progress.games).length>0
+      if(uncertain||local.review||local.revision!==revision){
+        remote=data
+        // A reload must not treat the newer cloud revision as a decision to overwrite it.
+        revision=local.revision
+      }
       queue(local.progress)
     }
   }
@@ -330,32 +359,65 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       }else if(!user)notice('Offline. You can play as a guest until you reconnect.')
     }finally{reading=false}
   }
-  function copySummary(s){
-    const boards=Object.values(s.games||{}).map(b=>{
+  function copySummary(s,other){
+    const boards=Object.entries(s.games||{}).map(([slot,b])=>{
       const moves=b.cells.filter((v,i)=>v&&!b.puzzle[i]).length
-      return b.label+' · '+moves+' entries · '+Math.floor(b.elapsed/60)+':'+String(b.elapsed%60).padStart(2,'0')
+      const notes=b.notes.reduce((total,mask)=>total+mask.toString(2).replaceAll('0','').length,0)
+      const diff=other?.games[slot]
+      const detail=diff&&diff.cells.filter((v,i)=>v&&!diff.puzzle[i]).length===moves?boardDifference(b,diff):''
+      return b.label+' · '+moves+(moves===1?' entry':' entries')+
+        (notes?' · '+notes+(notes===1?' note':' notes'):'')+
+        ' · '+Math.floor(b.elapsed/60)+':'+String(b.elapsed%60).padStart(2,'0')+detail
     })
     return boards.length?boards.join('\n'):'No unfinished puzzles'
   }
-  function conflicts(){
-    if(!remote)return open()
-    screen('Choose your save','Another device changed your progress. Choose which set of boards to keep. Daily results will merge.',
-      el('strong','This browser'),el('p',copySummary(pending),'board-list'),
-      el('strong','Cloud copy'),el('p',copySummary(remote.progress),'board-list'),
-      action('Use this browser',()=>resolve(true),'primary'),
-      action('Use cloud copy',()=>resolve(false)),action('Decide later',()=>modal.close(),'subtle'))
+  function boardDifference(b,other){
+    if(b.puzzle.some((n,i)=>n!==other.puzzle[i]))return ' · Different puzzle'
+    const i=b.cells.findIndex((n,i)=>n!==other.cells[i]||b.notes[i]!==other.notes[i])
+    if(i>=0){
+      const marks=Array.from({length:9},(_,n)=>n+1).filter(n=>b.notes[i]&(1<<n))
+      const value=b.cells[i]||(marks.length?'notes '+marks.join(', '):'empty')
+      return '\nRow '+(Math.floor(i/9)+1)+', column '+(i%9+1)+' · '+value
+    }
+    if(b.hints!==other.hints||b.mistakes!==other.mistakes)return '\nHints '+b.hints+' · Mistakes '+b.mistakes
+    return ''
   }
-  function resolve(local){
-    const chosen=local?pending:remote.progress
-    const backup=local?remote.progress:pending
+  function conflicts(local=pending,cloud=remote,source='browser'){
+    if(!cloud)return open()
+    const paused=source==='browser'
+    const label={browser:'Keep browser saves',guest:'Import guest puzzles',backup:'Restore backup'}[source]
+    function choice(title,progress,description,useLocal){
+      const button=action('',()=>resolve(useLocal,local,cloud,source),'save-choice')
+      const other=useLocal?cloud.progress:local
+      if(!Object.keys(progress.games).length&&paused)description=useLocal?
+        'Clears unfinished puzzles on other devices when they sync.':'Clears unfinished puzzles in this browser.'
+      button.append(el('strong',title),el('span',copySummary(progress,other),'save-details'),el('span',description))
+      return button
+    }
+    const later=action(paused?'Decide later · Sync stays paused':'Cancel',()=>modal.close(),'subtle')
+    screen(paused?'Review saves':source==='guest'?'Import guest puzzles?':'Restore backup?',
+      paused?'Sync paused. Pick the unfinished puzzles to keep everywhere.':
+        'Choose which unfinished puzzles to keep in your account.',
+      choice(label,local,'Replaces cloud saves on all devices when they sync.',true),
+      choice('Keep cloud saves',cloud.progress,
+        paused?'Replaces the puzzles saved in this browser.':
+          source==='guest'?'Keeps guest puzzles separate on this device.':'Leaves your backup in this browser.',false),
+      el('p','Daily best times are kept. Find the other copy in Account settings here until you sign out or choose again.','save-footnote'),
+      later)
+    if(!busy)later.focus({preventScroll:true})
+  }
+  function resolve(useLocal,local,cloud,source){
+    if(!useLocal&&source!=='browser'){open();return}
+    const chosen=useLocal?local:cloud.progress
+    const backup=useLocal?cloud.progress:local
     if(!store('neon.player.backup.'+user.id,backup)){
       error.textContent='Enable browser storage to keep a backup before choosing.'
       return
     }
-    days=mergeDays(days,remote.progress.days)
-    revision=remote.revision
+    days=mergeDays(mergeDays(days,local.days),cloud.progress.days)
+    revision=cloud.revision
     remote=null
-    install(chosen)
+    if(!useLocal||source!=='browser')install(chosen)
     queue(chosen)
     open()
     flush().then(()=>{if(modal.open)open()})
@@ -400,13 +462,11 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
         const now=await api({op:'read',id:user.id})
         if(now.revision!==revision){apply(now);open();error.textContent='The account was updated. Review your saves first.';return}
         const source=guest()
-        days=mergeDays(days,source.days)
         if(Object.keys(now.progress.games).length && Object.keys(source.games).length){
-          pending={...source,days}
-          remote=now
-          conflicts()
+          conflicts(source,now,'guest')
           return
         }
+        days=mergeDays(days,source.days)
         const value=Object.keys(source.games).length?source:now.progress
         install(value)
         queue(value)
@@ -491,7 +551,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     enter(account)
     tabChannel?.postMessage('changed')
     if(account.code)showBackup(account.code)
-    else if(remote)conflicts()
+    else if(remote)modal.close()
     else if(actionName==='login'){
       const g=guest()
       const played=Object.values(g.games).some(b=>b.cells.some((v,i)=>v!==b.puzzle[i])||b.notes.some(Boolean)||b.hints||b.mistakes)
@@ -583,9 +643,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       if(pending){open();return}
       const data=await api({op:'read',id:user.id})
       if(data.id!==user.id)throw new Error('signed-out')
-      pending=restore
-      remote=data
-      conflicts()
+      conflicts(restore,data,'backup')
     })))
     if(supported&&user.passkeys)nodes.unshift(user.google?
       action('Disconnect Google',()=>{if(confirm('Keep your passkeys and sign out other devices?'))sign('unlink')}):
@@ -665,7 +723,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   })
   setInterval(()=>{if(!document.hidden && !playing() && user && Date.now()-lastCheck>60000)refresh()},60000)
   return {
-    active,days:()=>user?days:null,status,queue,flush,open,
+    active,days:()=>user?days:null,status,queue,flush,open,reviewing,
     complete:(d,n)=>{days=mergeDays(days,{[d]:Math.max(1,n)})},
     async start(){
       if(readLocal(playerMarker)){

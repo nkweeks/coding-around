@@ -296,6 +296,12 @@ button svg,h2 svg { width:1.15em;height:1.15em;fill:currentColor;vertical-align:
   #player-open:has(.player-avatar) { max-width:34vw; gap:6px; padding-right:9px }
 }
 @media (max-width:365px) {
+  #player-open.needs-review { font-size:.79rem; padding-inline:7px }
+  #player-open.needs-review:not(:has(.player-avatar))::before { display:none }
+  #account.save-review { padding:15px }
+  #account.save-review #account-options .save-choice { padding:10px 12px }
+}
+@media (max-width:365px) {
   #player-open:has(.player-avatar) { padding:3px; gap:0 }
   #player-open:has(.player-avatar) #player-name { position:absolute; width:1px; height:1px; clip-path:inset(50%) }
 }
@@ -352,3 +358,40 @@ button svg,h2 svg { width:1.15em;height:1.15em;fill:currentColor;vertical-align:
 #account .account-policy { margin-top:10px; padding:0; border:0; font-size:.76rem }
 #account .account-policy a { text-decoration:none; color:#a4a9c2 }
 #daily-link { width:100%; margin-top:16px }
+
+/* Sync review occupies the existing account control, never a row above the board. */
+#player-open.needs-review, #home #sync.needs-review {
+  background:#272031; border:1px solid #9e7740; color:#ffce83;
+}
+#player-open.needs-review:not(:has(.player-avatar)) svg { display:none }
+#player-open.needs-review:not(:has(.player-avatar))::before {
+  content:""; width:7px; height:7px; background:currentColor; border-radius:50%; margin-right:8px;
+}
+#player-open.needs-review:has(.player-avatar) { max-width:none }
+@media (max-width:550px) {
+  #player-open.needs-review:has(.player-avatar) { padding-inline:9px }
+  #player-open.needs-review .player-avatar { display:none }
+  #player-open.needs-review:has(.player-avatar) #player-name {
+    position:static; width:auto; height:auto; clip-path:none;
+  }
+}
+#account.save-review { width:min(94vw,444px) }
+#account.save-review :is(.account-mark,.account-policy) { display:none }
+#account.save-review #account-description { margin-bottom:14px }
+#account-options .save-choice {
+  text-align:left; display:grid; gap:5px; padding:14px 16px; border-radius:14px;
+  color:#bdc3dc; font-size:.88rem; line-height:1.4; font-weight:400;
+  background:#1a1c30; border:1px solid #393d59;
+}
+#account-options .save-choice:is(:hover,:focus-visible) { border-color:var(--cyan); background:#1c2639 }
+.save-choice strong { display:flex; align-items:center; justify-content:space-between; color:white; font-size:1rem }
+.save-choice strong::after { content:""; border:solid var(--cyan); border-width:2px 2px 0 0; width:7px; height:7px; transform:rotate(45deg) }
+.save-details { white-space:pre-line; color:#7ae6f1; font-weight:550; font-size:.85rem }
+#account-options .save-footnote { margin:5px 2px 0; font-size:.83rem; color:#b0b6d1; line-height:1.45 }
+@media (max-height:510px) and (min-width:620px) {
+  #account.save-review { width:min(96vw,760px); padding:16px 20px }
+  .save-review #account-options { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .save-review #account-options > :not(.save-choice) { grid-column:1/-1 }
+  #account.save-review #account-description { margin:4px 0 10px }
+  #account-options .save-choice { padding:10px 12px }
+}
