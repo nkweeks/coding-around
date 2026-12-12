@@ -1,6 +1,6 @@
 import { dailySeed, decode, explain, generate, levels, pack, peers, solve } from './puzzle.js'
 import { journal, today } from './daily.js?v=accounts2'
-import { playerAccount } from './player.js?v=accounts2'
+import { playerAccount } from './player.js?v=google1'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')

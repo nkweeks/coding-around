@@ -15,6 +15,9 @@ function store(k, value) {
 }
 
 const errors = {
+  'google-verification':'Google couldn’t verify this sign-in. Please try again.',
+  'google-mismatch':'Choose the Google account linked to this player.',
+  'google-linked':'That Google account already has a player. Your saves are still separate.',
   invalid:'Check the details and try again.',
   recovery:'Check the recovery key. It may have been replaced or used already.',
   verification:'That passkey could not be verified for this player. Try the correct passkey or recover your account.',
@@ -26,6 +29,25 @@ const errors = {
   verify:'Confirm your identity first.',
   unsupported:'Passkeys require a compatible browser and a device screen lock. You can still play as a guest.',
   unavailable:'Account service unavailable. Please try again when connected.',
+}
+let googleSDK
+function loadGoogle(){
+  if(window.google?.accounts?.id)return Promise.resolve(window.google.accounts.id)
+  if(!googleSDK)googleSDK=new Promise((resolve,reject)=>{
+    const script=document.createElement('script')
+    script.src='https://accounts.google.com/gsi/client'
+    script.async=true
+    const timeout=setTimeout(()=>script.onerror(),12000)
+    script.onload=()=>{clearTimeout(timeout);resolve(window.google?.accounts?.id)}
+    script.onerror=()=>{
+      clearTimeout(timeout)
+      script.remove()
+      googleSDK=null
+      reject(new Error('unavailable'))
+    }
+    document.head.append(script)
+  })
+  return googleSDK
 }
 async function api(payload, keepalive=false) {
   const response=await fetch(endpoint,{
@@ -90,6 +112,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   const modal=by('account'), options=by('account-options'), error=by('account-feedback')
   let user=null, days={}, pending=null, remote=null, saving=null, timer, reading=false
   let busy=false, mustSaveKey=false, revision=0, lastCheck=0, expired=false
+  let stopGoogle=()=>{}
   const supported=!!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials)
   const active=()=>Boolean(user)
   const status=()=>expired?'Sign in again':remote?'Review saves':pending?'Sync pending':'Saved'
@@ -103,6 +126,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     repaint()
   }
   function screen(title,description,...nodes){
+    stopGoogle()
     by('account-title').textContent=title
     by('account-description').textContent=description
     error.textContent=''
@@ -182,7 +206,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
 
   function apply(data){
     expired=false
-    user={id:data.id,name:data.name,passkeys:data.passkeys}
+    user={id:data.id,name:data.name,passkeys:data.passkeys,google:data.google,recovery:data.recovery}
     revision=data.revision
     days=mergeDays({},data.progress.days)
     pending=null
@@ -231,7 +255,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       lastCheck=Date.now()
       if(data.id!==id)enter(data)
       else if(data.revision!==revision)apply(data)
-      else {user.passkeys=data.passkeys;notice()}
+      else {Object.assign(user,{passkeys:data.passkeys,google:data.google,recovery:data.recovery});notice()}
     }catch(e){
       if(!playing()&&!busy&&!pending&&e.message==='signed-out'){
         leave()
@@ -323,37 +347,112 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
         open()
       }),'primary'),action('Keep separate',open,'subtle'))
   }
+  // Serialize challenge requests so a late response cannot replace a newer HttpOnly flow cookie.
+  let googleRequest=Promise.resolve()
+  function googleButton(intent='login',after){
+    const holder=el('div','Loading Google…','google-signin')
+    const current=()=>holder.isConnected&&modal.open
+    function retry(){
+      stopGoogle()
+      holder.replaceChildren(action('Retry Google sign-in',()=>holder.replaceWith(googleButton(intent,after))))
+    }
+    async function setup(){
+      if(!current())return
+      const sdk=await loadGoogle()
+      if(!current())return
+      const {clientId,nonce}=await api({op:'google-begin',action:intent,id:user?.id})
+      if(!current())return
+      sdk.initialize({client_id:clientId,nonce,auto_select:false,ux_mode:'popup',callback:({credential})=>{
+        if(!current()||busy)return
+        task(async()=>{
+          try{
+            const account=await api({op:'google-finish',action:intent,credential})
+            if(after){enter(account);await after();return}
+            completeSignIn(intent,account)
+          }catch(e){if(current())retry();throw e}
+        })
+      }})
+      let width
+      function draw(){
+        if(!current()||width===options.clientWidth)return
+        width=options.clientWidth
+        holder.replaceChildren()
+        sdk.renderButton(holder,{type:'standard',text:'signin_with',theme:'outline',size:'large',
+          shape:'pill',logo_alignment:'center',width})
+      }
+      draw()
+      const observer=new ResizeObserver(draw)
+      observer.observe(options)
+      const timeout=setTimeout(()=>{if(current()&&!busy)retry()},300000)
+      stopGoogle=()=>{observer.disconnect();clearTimeout(timeout);stopGoogle=()=>{}}
+    }
+    googleRequest=googleRequest.then(setup).catch(()=>{if(current())retry()})
+    return holder
+  }
+  function verifyGoogle(intent,after){
+    const message={
+      link:'Choose a Google account to use with this player. Your current saves will stay here.',
+      erase:'Sign in with the linked Google account to permanently delete this player and cloud saves.',
+      confirm:'Confirm your Google account to add a passkey.',
+      revoke:'Confirm your Google account to sign out other devices.',
+      rotate:'Confirm your Google account to issue a new recovery key.',
+    }
+    screen(intent==='link'?'Link Google':'Verify with Google',message[intent],googleButton(intent,after),action('Cancel',manage,'subtle'))
+  }
+  function completeSignIn(actionName,account){
+    if(actionName==='erase'){
+      store(cacheKey(user.id),null)
+      store('neon.player.backup.'+user.id,null)
+      leave()
+      tabChannel?.postMessage('logout')
+      notice('Account deleted. Guest saves are unchanged.')
+      return
+    }
+    enter(account)
+    tabChannel?.postMessage('changed')
+    if(account.code)showBackup(account.code)
+    else if(remote)conflicts()
+    else if(actionName==='login'){
+      const g=guest()
+      const played=Object.values(g.games).some(b=>b.cells.some((v,i)=>v!==b.puzzle[i])||b.notes.some(Boolean)||b.hints||b.mistakes)
+      if(account.created&&(played||Object.keys(g.days).length))importOffer()
+      else modal.close()
+    }else{
+      open()
+      error.textContent={link:'Google linked.',unlink:'Google disconnected.',add:'Passkey added.',revoke:'Other sessions signed out.'}[actionName]||''
+    }
+  }
   function sign(actionName,code){
     task(async()=>{
       if(user && !expired){
         await flush()
         if((pending||remote)&&!['erase','login'].includes(actionName)){
           open()
-          error.textContent='Resolve pending saves before managing passkeys.'
+          error.textContent='Resolve pending saves before changing sign-in methods.'
           return
         }
+      }
+      if(actionName==='link'){
+        await ceremony('confirm')
+        verifyGoogle('link')
+        return
+      }
+      if(user?.google&&(!user.passkeys||!supported)&&['erase','rotate','revoke'].includes(actionName)){
+        verifyGoogle(actionName)
+        return
       }
       let account
       try{account=await ceremony(actionName,code)}
       catch(e){
         if(actionName!=='add'||e.message!=='verify')throw e
+        if(!user.passkeys&&user.google){
+          verifyGoogle('confirm',async()=>completeSignIn('add',await ceremony('add')))
+          return
+        }
         await ceremony('confirm')
         account=await ceremony('add')
       }
-      if(actionName==='erase'){
-        store(cacheKey(user.id),null)
-        store('neon.player.backup.'+user.id,null)
-        leave()
-        tabChannel?.postMessage('logout')
-        notice('Account deleted. Guest saves are unchanged.')
-        return
-      }
-      enter(account)
-      tabChannel?.postMessage('changed')
-      if(account.code)showBackup(account.code)
-      else if(remote)conflicts()
-      else if(actionName==='login')modal.close()
-      else {open();error.textContent=actionName==='add'?'Passkey added.':'Other sessions signed out.'}
+      completeSignIn(actionName,account)
     })
   }
   function recover(){
@@ -369,7 +468,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       input.value=''
       sign('recover',code)
     },'primary')
-    screen('Recover your account','Enter the recovery key you saved when you joined. Replacing your passkey signs out other devices and retires all previous keys.',input,next,action('Back to sign in',open,'subtle'))
+    screen('Recover your account','Your recovery key replaces all previous passkeys, disconnects Google and signs out other devices.',input,next,action('Back to sign in',open,'subtle'))
     input.focus()
   }
   function signOut(){
@@ -386,15 +485,16 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   function manage(){
     const restore=readLocal('neon.player.backup.'+user.id)
     const nodes=[
-      action('Add a passkey',()=>sign('add')),
-      action('Replace recovery key',()=>{if(confirm('Replace your current recovery key? You’ll need to save the new one.'))sign('rotate')}),
+      ...(supported?[action('Add a passkey',()=>sign('add'))]:[]),
+      user.recovery?action('Replace recovery key',()=>{if(confirm('Replace your current recovery key? You’ll need to save the new one.'))sign('rotate')}):
+        action('Create recovery key',()=>sign('rotate')),
       action('Sign out other devices',()=>sign('revoke')),
       action('Export progress',()=>{
         const a=el('a','')
         a.href=URL.createObjectURL(new Blob([JSON.stringify({games:snapshotGames(),days},null,2)],{type:'application/json'}))
         a.download='sudoku-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
       }),
-      action('Delete account',()=>screen('Delete account?','This permanently deletes this player’s cloud progress and passkeys from our service. Guest saves and separate Daily Sync profiles remain.',
+      action('Delete account',()=>screen('Delete account?','This removes this player’s sign-in methods and permanently deletes their cloud saves. Your Google account, guest saves and separate Daily Sync profiles remain.',
         action('Verify and delete account',()=>sign('erase'),'danger'),action('Cancel',open))),
       action('Back',open,'subtle'),
     ]
@@ -407,11 +507,14 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       remote=data
       conflicts()
     })))
-    screen('Account settings',user.name+' · '+user.passkeys+(user.passkeys===1?' passkey':' passkeys'),...nodes)
+    if(supported&&user.passkeys)nodes.unshift(user.google?
+      action('Disconnect Google',()=>{if(confirm('Keep your passkeys and sign out other devices?'))sign('unlink')}):
+      action('Link Google',()=>sign('link')))
+    screen('Account settings',[user.name,user.google?'Google linked':'',user.passkeys?user.passkeys+(user.passkeys===1?' passkey':' passkeys'):''].filter(Boolean).join(' · '),...nodes)
   }
   function createAccount(){
-    screen('Create an account','Save a passkey on your device to sync your games. No email or password needed.',
-      action('Create passkey',()=>sign('signup'),'primary'),
+    screen('Create an account','Use Google or create a passkey without an email address.',
+      googleButton(),action('Create passkey',()=>sign('signup'),'passkey'),
       action('Already have an account? Sign in',open,'subtle'))
   }
   function signInHelp(){
@@ -424,18 +527,19 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     if(playing())pause()
     if(mustSaveKey)return
     if(user&&expired){
-      screen('Sign in again','Use the same passkey to save your pending changes.',action('Sign in with a passkey',()=>sign('login'),'primary'),action('Sign out',signOut,'subtle'))
+      screen('Sign in again','Use the same account to save your pending changes.',
+        ...(user.google?[googleButton()]:[]),...(user.passkeys?[action('Sign in with a passkey',()=>sign('login'),'passkey')]:[]),action('Sign out',signOut,'subtle'))
       return
     }
     if(!user){
       if(!supported){
-        screen('Passkeys unavailable',errors.unsupported,action('Continue playing',()=>modal.close(),'primary'))
+        screen('Sign in','Sync your puzzles for free with Google.',googleButton(),action('Continue playing',()=>modal.close(),'subtle'))
         return
       }
       const signup=el('div','New here? ','join-line')
       signup.append(action('Create free account',createAccount,'subtle'))
-      screen('Sign in','Pick up where you left off in another browser.',
-        action('Continue with a passkey',()=>sign('login'),'primary passkey'),
+      screen('Sign in','Sync puzzles for free. Already use a passkey? Sign in with it first to link Google.',
+        googleButton(),action('Continue with a passkey',()=>sign('login'),'passkey'),
         action('Trouble signing in?',signInHelp,'subtle'),signup)
       return
     }
@@ -456,6 +560,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   modal.oncancel=e=>{if(busy||mustSaveKey)e.preventDefault()}
   modal.onclose=()=>{
     if(!modal.open){
+      stopGoogle()
       options.replaceChildren()
       resume()
     }

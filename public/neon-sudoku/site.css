@@ -315,7 +315,10 @@ button svg,h2 svg { width:1.15em;height:1.15em;fill:currentColor;vertical-align:
 #account .account-mark { font-size:2rem; margin-bottom:14px; height:32px }
 #account-title { font-size:1.62rem; letter-spacing:-.04em }
 #account-description { color:#b7bbd1; font-size:.95rem; margin:6px 0 22px }
-#account-options { gap:8px }
+#account-options { gap:8px; grid-template-columns:minmax(0,1fr) }
+#account-options .google-signin { color-scheme:light; min-height:40px; display:grid; align-items:center; justify-items:center; color:#b7bbd1; font-size:.9rem; text-align:center }
+#account-options .google-signin button { width:100% }
+#account-options .passkey { border-radius:24px; display:flex; align-items:center; justify-content:center; gap:9px; min-height:42px }
 #account-options button { font-size:.94rem }
 #account-options .primary { background:#66e5f4; color:#07131a; display:flex; align-items:center; justify-content:center; gap:9px }
 #account-options .passkey svg { width:21px; height:21px; fill:none; margin:0 }
