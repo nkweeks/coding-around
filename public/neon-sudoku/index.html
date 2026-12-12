@@ -23,11 +23,20 @@
       <span id="level"></span>
       <time id="timer">0:00</time>
       <span id="mistakes"></span>
+      <button id="explain" aria-expanded="false" aria-controls="coach" title="Explain a move. Counts as one hint.">Explain</button>
       <button id="share">Share</button>
     </div>
     <div class="play-area">
       <div class="board" id="board" role="group" aria-label="Sudoku board"></div>
-      <section aria-label="Controls">
+      <section id="coach" aria-label="Move explanation" hidden>
+        <h2 id="technique"></h2>
+        <p id="reason"></p>
+        <div class="coach-actions">
+          <button id="dismiss" aria-describedby="technique reason">Dismiss</button>
+          <button class="primary" id="apply"></button>
+        </div>
+      </section>
+      <section id="controls" aria-label="Controls">
         <div class="numbers" id="numbers"></div>
         <div class="tools">
           <button id="notes" aria-pressed="false">Notes</button>

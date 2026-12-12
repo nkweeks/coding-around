@@ -36,6 +36,52 @@ function allowed(grid, i) {
   return mask
 }
 
+// Compute deductions from visible digits only. Notes are never constraints.
+export function explain(cells, preferred = -1) {
+  if (cells.length !== 81 || cells.some((n, i) => !Number.isInteger(n) || n < 0 || n > 9 ||
+      (n && !(allowed(cells, i) & (1 << n))))) return null
+  const empty = indices.filter(i => !cells[i])
+  const masks = cells.map((n, i) => n ? 0 : allowed(cells, i))
+  if (empty.some(i => !masks[i])) return null
+  const one = mask => mask !== 0 && (mask & (mask - 1)) === 0
+
+  function single(index) {
+    if (!one(masks[index])) return null
+    const region = peers[index]
+    return { index, digit: Math.log2(masks[index]), reason: 'single', region,
+      evidence: region.filter(i => cells[i]) }
+  }
+
+  function hidden(index) {
+    const units = [
+      ['row', indices.filter(i => Math.floor(i / 9) === Math.floor(index / 9))],
+      ['column', indices.filter(i => i % 9 === index % 9)],
+      ['box', indices.filter(i => box(i) === box(index))],
+    ]
+    for (const [reason, region] of units) {
+      const others = region.filter(i => i !== index && !cells[i])
+      const unique = masks[index] & ~others.reduce((mask, i) => mask | masks[i], 0)
+      if (!one(unique)) continue
+      const digit = Math.log2(unique)
+      const evidence = indices.filter(i => cells[i] === digit && others.some(j => peers[j].includes(i)))
+      return { index, digit, reason, region, evidence }
+    }
+    return null
+  }
+
+  if (empty.includes(preferred)) {
+    const step = single(preferred) || hidden(preferred)
+    if (step) return step
+  }
+  for (const find of [single, hidden]) {
+    for (const i of empty) {
+      const step = find(i)
+      if (step) return step
+    }
+  }
+  return null
+}
+
 export function solve(puzzle) {
   if (puzzle.length !== 81 || !puzzle.includes(0)) return null
   const grid = puzzle.slice()

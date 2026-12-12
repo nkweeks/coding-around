@@ -1,4 +1,4 @@
-import { dailySeed, decode, generate, levels, pack, peers, solve } from './puzzle.js'
+import { dailySeed, decode, explain, generate, levels, pack, peers, solve } from './puzzle.js'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')
@@ -11,6 +11,7 @@ let game
 let started
 let selected = -1
 let pencil = false
+let step = null
 
 function restore(saved) {
   if (!Array.isArray(saved?.puzzle) || !Array.isArray(saved.cells) || !Array.isArray(saved.notes) ||
@@ -46,6 +47,7 @@ function save() {
 }
 
 function switchTo(name, next) {
+  step = null
   if (game && !game.finished) game.elapsed = seconds()
   game = next
   slot = name
@@ -149,7 +151,11 @@ function share() {
 }
 
 const cells = Array.from({ length: 81 }, (_, i) => {
-  const cell = button('', () => { selected = i; render() })
+  const cell = button('', () => {
+    if (selected !== i) step = null
+    selected = i
+    render()
+  })
   byId('board').append(cell)
   return cell
 })
@@ -164,8 +170,13 @@ function updateTimer() {
 }
 
 function render() {
+  byId('explain').disabled = game.finished
+  byId('explain').setAttribute('aria-expanded', String(Boolean(step)))
+  byId('coach').hidden = !step
+  byId('controls').hidden = Boolean(step)
   byId('level').textContent = game.label
   byId('mistakes').textContent = game.mistakes + (game.mistakes === 1 ? ' mistake' : ' mistakes')
+  byId('mistakes').dataset.count = '× ' + game.mistakes
   byId('notes').setAttribute('aria-pressed', String(pencil))
   byId('share').textContent = game.finished ? 'Challenge' : 'Share'
   updateTimer()
@@ -175,14 +186,19 @@ function render() {
     const fixed = game.puzzle[i] !== 0
     cell.classList.toggle('given', fixed)
     cell.classList.toggle('wrong', Boolean(wrong))
-    cell.classList.toggle('peer', peers[i].includes(selected))
+    cell.classList.toggle('peer', step ? step.region.includes(i) : peers[i].includes(selected))
+    cell.classList.toggle('evidence', Boolean(step?.evidence.includes(i)))
     cell.classList.toggle('same', Boolean(value && game.cells[selected] === value))
     cell.setAttribute('aria-pressed', String(i === selected))
     cell.replaceChildren()
     let label = value ? String(value) : 'empty'
-    if (value) {
+    if (step?.index === i) {
+      cell.textContent = '?'
+      label = 'suggested cell'
+    } else if (value) {
       cell.textContent = String(value)
       if (fixed) label += ', given'
+      if (step?.evidence.includes(i)) label += ', marked'
       if (wrong) label += ', incorrect'
     } else if (game.notes[i]) {
       const marks = document.createElement('span')
@@ -207,13 +223,14 @@ function render() {
   byId('status').textContent = game.finished ? 'Solved in ' + clock(game.elapsed) : progress
 }
 
-function place(n, hint = false) {
+function place(n, hint = false, explained = false) {
   if (game.finished) return
   if (selected < 0 || game.puzzle[selected]) {
     byId('status').textContent = 'Select an editable cell first.'
     return
   }
-  if (pencil && !hint && n) {
+  step = null
+  if (pencil && !hint && !explained && n) {
     if (game.cells[selected]) return
     game.notes[selected] ^= 1 << n
   } else {
@@ -239,6 +256,48 @@ function place(n, hint = false) {
   render()
 }
 
+function dismissStep() {
+  step = null
+  render()
+  byId('explain').focus({ preventScroll: true })
+}
+
+byId('explain').onclick = () => {
+  if (step) return dismissStep()
+  const wrong = game.cells.findIndex((n, i) => n && n !== game.solution[i])
+  if (wrong >= 0) {
+    selected = wrong
+    render()
+    byId('status').textContent = 'Correct the highlighted cell first.'
+    return
+  }
+  const move = explain(game.cells, selected)
+  if (!move || move.digit !== game.solution[move.index]) {
+    byId('status').textContent = 'No single is available. Try a regular hint.'
+    return
+  }
+  step = move
+  selected = move.index
+  game.hints++
+  save()
+  const naked = move.reason === 'single'
+  const location = 'R' + (Math.floor(selected / 9) + 1) + ' C' + (selected % 9 + 1)
+  const why = move.evidence.length === 1 ? 'The marked ' + move.digit + ' rules' : 'The marked ' + move.digit + 's rule'
+  byId('technique').textContent = (naked ? 'Naked single' : 'Hidden single') + ' · ' + location
+  byId('reason').textContent = naked
+    ? 'The highlighted row, column and box already contain every other digit. Only ' + move.digit + ' fits here.'
+    : 'Only this cell in the highlighted ' + move.reason + ' can hold ' + move.digit + '. ' + why + ' out the other empty cells.'
+  byId('apply').textContent = 'Place ' + move.digit
+  render()
+  byId('dismiss').focus({ preventScroll: true })
+  byId('coach').scrollIntoView({ block: 'nearest' })
+}
+byId('dismiss').onclick = dismissStep
+byId('apply').onclick = () => {
+  if (!step || selected !== step.index || game.cells[selected] !== 0) return
+  place(step.digit, false, true)
+  if (!menu.open) cells[selected].focus({ preventScroll: true })
+}
 byId('notes').onclick = () => { pencil = !pencil; render() }
 byId('erase').onclick = () => place(0)
 byId('hint').onclick = () => {
@@ -255,6 +314,10 @@ byId('new').onclick = newGame
 document.addEventListener('keydown', event => {
   if (menu.open || game.finished || event.ctrlKey || event.metaKey || event.altKey) return
   const { key } = event
+  if (step) {
+    if (key === 'Escape') dismissStep()
+    return
+  }
   if (/^[0-9]$/.test(key)) place(Number(key))
   else if (key === 'Delete' || key === 'Backspace') place(0)
   else if (key.toLowerCase() === 'n') byId('notes').click()

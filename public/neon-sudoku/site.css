@@ -57,7 +57,8 @@ h1 { font-size: clamp(2.35rem, 6vw, 4rem); line-height: 1.1; letter-spacing: -.0
   color: transparent;
 }
 .toolbar { gap: 8px 16px; margin: 16px 0; font-variant-numeric: tabular-nums; color: var(--muted); flex-wrap: wrap; }
-.toolbar button { margin-left: auto; padding: 8px 14px; }
+.toolbar button { padding: 8px 14px; }
+#explain { margin-left: auto; color: #ffca53; }
 #level { font-weight: 700; color: var(--cyan); }
 .play-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 31%); gap: clamp(16px, 3vw, 36px); align-items: center; }
 button, textarea {
@@ -106,12 +107,18 @@ button:enabled:hover { border-color: var(--cyan); filter: brightness(1.18); }
 .board .given { color: var(--ink); }
 .board .wrong { color: #ff8ea5; text-decoration: underline; }
 .board .peer { background: #22263b; }
+.board .evidence { color: #ffcf67; background: #403320; text-decoration: underline; }
 .board .same { background: #403164; }
 .board button[aria-pressed=true] { background: #15415e; box-shadow: inset 0 0 0 2px var(--cyan); }
 .board button:focus-visible { z-index: 1; outline-offset: -2px; }
 .marks { display: grid; width: 100%; height: 100%; grid-template: repeat(3, 1fr) / repeat(3, 1fr); color: #c8cae1; font-size: 2.7cqi; font-weight: 550; }
 .marks span { align-self: center; }
 .play-area section, #menu-actions { display: grid; gap: 10px; }
+.play-area section[hidden] { display: none; }
+.play-area #coach { grid-template-columns: 1fr; background: #111124; padding: 16px; border: 1px solid var(--line); border-radius: 16px; }
+#technique { color: #ffca53; font-size: 1.12rem; line-height: 1.25; }
+#reason { font-size: .96rem; line-height: 1.45; }
+.coach-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .numbers, .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .numbers button { font-size: 1.55rem; color: var(--cyan); min-height: 56px; }
 #hint { color: #ffca53; }
@@ -169,8 +176,23 @@ textarea { width: 100%; min-height: 6.7em; padding: 12px; font: 1rem/1.45 ui-mon
   .play-area { grid-template-columns: minmax(0, 1fr) minmax(254px, 39%); gap: 14px; }
   .board { width: min(100%, max(246px, 100svh - 105px)); }
   .play-area section { grid-template-columns: repeat(2, 1fr); gap: 6px; }
-  .numbers, .tools, .primary, .play-area section p { grid-column: 1 / -1; }
+  .numbers, .tools, #controls > .primary, .play-area section p { grid-column: 1 / -1; }
   .numbers button, .tools button, .play-area section > button { min-height: 35px; padding: 1px 4px; font-size: .88rem; }
   .numbers button { font-size: 1.15rem; }
   .numbers, .tools { gap: 5px; }
+}
+@media (max-width: 420px) {
+  #mistakes { font-size: 0; }
+  #mistakes::before { content: attr(data-count); font-size: .86rem; }
+  .toolbar { gap: 6px; }
+  .toolbar button { padding-inline: 7px; }
+}
+@media (max-width: 360px) {
+  #level { width: 100%; }
+  .play header { padding: 8px 10px; font-size: .76rem; gap: 6px; }
+  .play .brand { font-size: .95rem; }
+  .play .brand img { width: 32px; }
+  .play main { padding: 8px 0; }
+  .play h1 { font-size: 1.35rem; }
+  .play-area #coach { padding: 10px; }
 }
