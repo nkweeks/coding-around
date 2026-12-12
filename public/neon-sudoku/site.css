@@ -196,3 +196,78 @@ textarea { width: 100%; min-height: 6.7em; padding: 12px; font: 1rem/1.45 ui-mon
   .play h1 { font-size: 1.35rem; }
   .play-area #coach { padding: 10px; }
 }
+
+/* Shared menu proportions and colors follow HomeView on iPad. */
+[hidden],.play main[hidden],.symbols { display:none !important }
+button svg,h2 svg { width:1.15em;height:1.15em;fill:currentColor;vertical-align:-.18em;margin-right:.42em }
+#back-home { padding:4px;min-width:38px }
+#back-home svg { margin:0 }
+.play #home { width:min(96%,1130px);display:block;padding:20px 0 }
+.neon-frame {
+  --g:clamp(12px,2vh,22px); position:relative; margin:auto; padding:clamp(18px,2.45vw,34px);
+  border-radius:32px; border:1.5px solid transparent;
+  background:linear-gradient(#0d0d1a,#0d0d1a) padding-box,linear-gradient(120deg,#1a98b4,#623ead,#ab497e,#1a98b4) border-box;
+}
+.lights { pointer-events:none;position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible }
+.lights rect { x:0;y:0;width:100%;height:100%;rx:32px;fill:none;stroke:#56f1ff;stroke-linecap:round;stroke-width:3px;stroke-dasharray:54 846;animation:orbit 18s linear infinite;filter:drop-shadow(0 0 5px #22d3ee) }
+.lights rect:nth-child(2) { stroke:#ff95cd;animation-delay:-6s;filter:drop-shadow(0 0 5px #f472b6) }
+.lights rect:nth-child(3) { stroke:#a888ff;animation-delay:-12s;filter:drop-shadow(0 0 5px #8b5cf6) }
+@keyframes orbit { to { stroke-dashoffset:-900 } }
+.home-top,.home-layout h2,.month-nav { display:flex;align-items:center }
+.home-top,.month-nav { justify-content:space-between;gap:8px }
+.home-top { margin-bottom:var(--g) }
+.play #home h1 { display:flex;align-items:center;gap:.22em;font-size:clamp(2rem,6vw,5rem);font-weight:950;letter-spacing:.01em;line-height:1.08;
+ background-image:linear-gradient(100deg,#43d9ec,#9782fc,#f28fb8,#57e5fb);width:fit-content }
+.tiles { width:.24em;height:.24em;margin:-.57em .57em 0 0;border-radius:22%;background:#46d7f4;box-shadow:.29em 0 #6ca9fb,.58em 0 #9276fa,0 .29em #46d7f4,.29em .29em #6ca9fb,.58em .29em #9276fa,0 .58em #46d7f4,.29em .58em #6ca9fb,.58em .58em #9276fa }
+#home button,#cloud-panel button:not(.close) { font-size:clamp(.94rem,1.47vw,1.22rem);min-height:clamp(46px,6.5vh,66px);padding:7px 12px;line-height:1.2;border-radius:13px }
+#home #sync { color:var(--cyan);font-size:clamp(.85rem,1.32vw,1.12rem);border:0;background:#151526 }
+.home-layout { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g) }
+.home-layout section { padding:clamp(14px,1.75vw,24px);border:1px solid #29283e;background:#13131f;border-radius:18px;display:flex;flex-direction:column;gap:calc(var(--g)*.88);min-width:0 }
+.home-layout h2 { font-size:clamp(1rem,1.44vw,1.21rem);color:#d8def5;line-height:1.35 }
+.home-layout p,#journal p,#cloud-panel label { color:#c8cce1;font-size:clamp(.91rem,1.38vw,1.12rem);line-height:1.4 }
+#levels { display:grid;grid-template-columns:1fr 1fr;gap:8px }
+#levels button[aria-pressed=true] { border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,#111324) }
+#invite,#today-play { color:#0a0913;background:linear-gradient(100deg,#f472b6,#9173ff);border:0 }
+#invite { margin-top:auto }
+#today-play { background:linear-gradient(105deg,#ffc34b,#f478b3);width:100% }
+.home-layout .daily-panel { grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:var(--g) }
+.today,.results,#linked,#unlinked,#private-code,#cloud-panel { display:grid;gap:12px;min-width:0 }
+#today-date { margin-left:auto;font:600 .83em ui-monospace,monospace;color:#bfc2de }
+.daily-stats { display:grid;grid-template-columns:repeat(3,1fr);gap:7px }
+.daily-stats div { background:#1a1a2c;text-align:center;color:#bec6e2;border-radius:12px;padding:10px 0;font-size:clamp(.77rem,1.2vw,1rem);font-weight:600 }
+.daily-stats b { display:block;color:#f2eeff;font-size:1.36em;line-height:1.2 }
+#home #history { min-height:40px;font-size:.95rem;color:var(--cyan) }
+#home-message:not(:empty),#sync-message { margin-top:8px;color:#ffcf67 }
+#journal { max-height:90svh;overflow:auto }
+#journal-title { margin-bottom:16px }
+#dates { display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:12px 0 }
+#dates span { padding:5px 0;font-size:.9rem;line-height:1.7;color:#bfc3df;border:1px solid transparent }
+#dates .solved { background:#174542;color:#69ffde;border-radius:10px;font-weight:700 }
+#dates .today-cell { border-radius:10px;border-color:var(--cyan) }
+#secret,#link-key { width:100%;border:1px solid var(--line);padding:10px;line-height:1.4;font-size:1rem;overflow-wrap:anywhere;border-radius:10px;background:#080810 }
+#cloud-panel button#delete-profile { color:#ff98ac }
+@media (max-width:700px), (orientation:portrait) {
+ .play #home { width:min(95%,930px) }
+ .home-layout,.home-layout .daily-panel { grid-template-columns:1fr }
+ .home-layout .daily-panel { grid-row:2 }
+ #levels { grid-template-columns:repeat(4,minmax(0,1fr)) }
+ #home #levels button { padding:3px;font-size:clamp(.78rem,2.9vw,1.16rem) }
+ .play #home h1 { font-size:clamp(1.35rem,7.6vw,4.9rem) }
+}
+@media (max-width:700px), (max-height:670px) {
+ .play #home { padding:12px 0 }
+ .neon-frame { padding:12px;--g:11px;border-radius:22px }
+ .lights rect { rx:22px }
+ .home-layout section { padding:12px;gap:9px }
+ .home-layout p { font-size:.89rem }
+ #home #sync { padding-inline:8px;font-size:.8rem }
+ #levels,.daily-stats { gap:4px }
+ .today,.results { gap:8px }
+ .toolbar { gap:5px }
+ .toolbar button { padding-inline:7px }
+}
+@media (max-width:430px) { #level {width:auto;margin-right:auto} #explain {margin-left:0} .toolbar {font-size:.78rem} }
+#home #sync.connected { color:#78f8cf; border:1px solid #287665 }
+@media (max-width:375px) { #home #sync svg {display:none} #level {flex-basis:calc(100% - 50px)} #explain {margin-left:auto} .play #home h1 {font-size:6.8vw} #journal {padding:14px} }
+@media (max-height:500px) and (min-width:581px) { .play #playing {grid-template-columns:1fr} #playing h1 {display:none} .toolbar {justify-content:space-between} .board {width:min(100%,max(242px,100svh - 106px))} }
+@media (prefers-reduced-motion:reduce) { .lights rect {animation-play-state:paused} }

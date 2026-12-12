@@ -1,4 +1,5 @@
 import { dailySeed, decode, explain, generate, levels, pack, peers, solve } from './puzzle.js'
+import { journal, today } from './daily.js'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')
@@ -25,7 +26,7 @@ function restore(saved) {
 }
 
 function unavailable() {
-  byId('storage').textContent = 'Browser storage unavailable. Keep this tab open to retain your progress.'
+  byId('home-message').textContent = byId('storage').textContent = 'Browser storage unavailable. Keep this tab open to retain your progress.'
 }
 
 function seconds() {
@@ -47,6 +48,8 @@ function save() {
 }
 
 function switchTo(name, next) {
+  byId('home').hidden=true
+  byId('playing').hidden=false
   step = null
   if (game && !game.finished) game.elapsed = seconds()
   game = next
@@ -58,6 +61,8 @@ function switchTo(name, next) {
   menu.close()
   save()
   render()
+  if(name==='daily') progress.started(next.label.slice(-10))
+  window.scrollTo(0,0)
 }
 
 function start(name, board, label) {
@@ -103,8 +108,7 @@ function newGame() {
 }
 
 function daily() {
-  const now = new Date()
-  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+  const date = today()
   const label = 'Daily · ' + date
   if (games.daily?.label === label && !games.daily.finished) return switchTo('daily', games.daily)
   replace('daily', () => start('daily', generate(levels.Medium, dailySeed(date)), label))
@@ -131,13 +135,13 @@ function importCode() {
   show('Play a shared puzzle', 'Paste a puzzle or timed challenge from a friend.', ...options)
 }
 
-function share() {
-  const code = pack(game.puzzle)
+function share(board = game) {
+  const code = pack(board.puzzle)
   const output = document.createElement('textarea')
   output.setAttribute('aria-label', 'Share code')
   output.readOnly = true
-  output.value = game.finished ? 'NS1.' + code + '.' + game.elapsed + '.' + Number(game.hints > 0) : code
-  show(game.finished ? 'Beat my time' : 'Share puzzle', 'Send this code to a friend to play the same board.',
+  output.value = board.finished ? 'NS1.' + code + '.' + board.elapsed + '.' + Number(board.hints > 0) : code
+  show(board.finished ? 'Beat my time' : 'Share puzzle', 'Send this code to a friend to play the same board.',
     output, button('Copy code', async () => {
       try {
         await navigator.clipboard.writeText(output.value)
@@ -245,12 +249,13 @@ function place(n, hint = false, explained = false) {
     game.elapsed = seconds()
     started = null
     game.finished = true
+    if(slot==='daily') progress.finish(game.label.slice(-10),game.elapsed)
     let result = clock(game.elapsed) + ' · Mistakes ' + game.mistakes + ' · Hints ' + game.hints
     if (game.target) {
       const delta = game.elapsed - game.target.seconds
       result += ' · ' + (delta === 0 ? 'Tied' : clock(Math.abs(delta)) + (delta < 0 ? ' faster' : ' slower'))
     }
-    show('Solved!', result, button('Challenge a friend', share), button('New game', newGame))
+    show('Solved!', result, button('Challenge a friend', () => share()), button('New game', newGame), button('Main menu', home))
   }
   save()
   render()
@@ -306,13 +311,13 @@ byId('hint').onclick = () => {
   }
   if (selected >= 0) place(game.solution[selected], true)
 }
-byId('share').onclick = share
+byId('share').onclick = () => share()
 byId('load').onclick = importCode
 byId('daily').onclick = daily
 byId('new').onclick = newGame
 
 document.addEventListener('keydown', event => {
-  if (menu.open || game.finished || event.ctrlKey || event.metaKey || event.altKey) return
+  if (menu.open || !game || game.finished || event.ctrlKey || event.metaKey || event.altKey) return
   const { key } = event
   if (step) {
     if (key === 'Escape') dismissStep()
@@ -341,19 +346,74 @@ try {
   for (const name of slots) {
     if (saved?.games?.[name]) games[name] = restore(saved.games[name])
   }
-  if (slots.includes(saved?.slot) && games[saved.slot]) switchTo(saved.slot, games[saved.slot])
+  if (slots.includes(saved?.slot)) slot=saved.slot
 } catch {
   unavailable()
 }
-if (!game) {
-  const existing = slots.find(name => games[name])
-  if (existing) switchTo(existing, games[existing])
-  else start('solo', generate(levels.Medium), 'Medium')
+let difficulty=games.solo?.label in levels ? games.solo.label : 'Medium'
+function pick(name){
+  difficulty=name
+  for(const chip of byId('levels').children) chip.setAttribute('aria-pressed',String(chip.textContent===name))
 }
-
-setInterval(updateTimer, 1000)
+Object.keys(levels).forEach((name,i)=>{
+  const chip=button(name,()=>pick(name))
+  chip.style.setProperty('--accent',['#34d399','#22d3ee','#b491ff','#f472b6'][i])
+  byId('levels').append(chip)
+})
+pick(difficulty)
+function home(){
+  menu.close()
+  if(game && !game.finished)game.elapsed=seconds()
+  started=null
+  save()
+  game=null
+  step=null
+  byId('playing').hidden=true
+  byId('home').hidden=false
+  progress.paint()
+  window.scrollTo(0,0)
+}
+byId('start').onclick=()=>replace('solo',()=>start('solo',generate(levels[difficulty]),difficulty))
+byId('enter').onclick=importCode
+byId('invite').onclick=()=>{
+  if(!games.solo || games.solo.finished){
+    replace('solo',()=>start('solo',generate(levels[difficulty]),difficulty))
+  }
+  share(games.solo)
+}
+byId('back-home').onclick=home
+byId('today-play').onclick=daily
+const progress=journal({
+  current(){
+    const b=games.daily
+    if(!b || b.finished || b.label!=='Daily · '+today())return null
+    return {day:today(),cells:b.cells.join(''),notes:b.notes,elapsed:b.elapsed,hints:b.hints,mistakes:b.mistakes}
+  },
+  load(data){
+    const {puzzle}=generate(levels.Medium,dailySeed(data.day))
+    const board=restore({...data,puzzle,cells:Array.from(data.cells,Number),label:'Daily · '+data.day})
+    if(!board)throw new Error('board')
+    if(games.daily && !games.daily.finished && !confirm('Replace the daily puzzle on this device with the synced board?'))return false
+    switchTo('daily',board)
+    return true
+  },
+  update(done){
+    const ongoing=games.daily?.label==='Daily · '+today() && !games.daily.finished
+    byId('today-play').textContent=ongoing?(done?'Resume practice · Solved':'Resume Daily'):done?'Play again · Solved':'Play Today’s Puzzle'
+    const resume=byId('resume')
+    const name=[slot,'solo','shared','daily'].find(n=>games[n]&&!games[n].finished)
+    resume.hidden=!name
+    if (name){
+      const b=games[name]
+      resume.textContent='Continue '+b.label+' · '+clock(b.elapsed)
+      resume.onclick=()=>switchTo(name,b)
+    }
+  }
+})
+setInterval(()=>{if(game)updateTimer()}, 1000)
 window.addEventListener('pagehide', save)
 document.addEventListener('visibilitychange', () => {
+  if(!game) {if(!document.hidden)progress.paint();return}
   if (document.hidden && started != null) {
     game.elapsed = seconds()
     started = null
