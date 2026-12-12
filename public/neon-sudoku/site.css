@@ -280,6 +280,30 @@ button svg,h2 svg { width:1.15em;height:1.15em;fill:currentColor;vertical-align:
   font-size:.94rem;white-space:nowrap
 }
 #player-open.linked-player { color:#78f8cf;border-color:#287665 }
+#player-open:has(.player-avatar) { padding:4px 13px 4px 5px; gap:9px; border-radius:40px; max-width:min(32vw,265px) }
+#player-name { overflow:hidden; text-overflow:ellipsis }
+#player-open:has(.player-avatar) svg, .account-mark:has(.player-avatar) .tiles { display:none }
+.player-avatar {
+  position:relative; flex:none; display:grid; place-items:center; overflow:hidden;
+  width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#73edfc,#bba1ff);
+  color:#111225; font:750 13px/1 system-ui,sans-serif;
+}
+.player-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+#account .account-mark:has(.player-avatar) { height:auto }
+#account .account-mark .player-avatar { width:60px; height:60px; font-size:22px }
+#account-title,#account-description { overflow-wrap:anywhere }
+@media (max-width:550px) {
+  #player-open:has(.player-avatar) { max-width:34vw; gap:6px; padding-right:9px }
+}
+@media (max-width:365px) {
+  #player-open:has(.player-avatar) { padding:3px; gap:0 }
+  #player-open:has(.player-avatar) #player-name { position:absolute; width:1px; height:1px; clip-path:inset(50%) }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #player-open:has(.player-avatar) { padding-block:2px; min-height:30px }
+  #player-open .player-avatar { width:24px; height:24px }
+  #account .account-mark .player-avatar { width:38px; height:38px; font-size:15px }
+}
 #account { width:min(94vw,430px);max-height:90svh;overflow-y:auto;padding:clamp(19px,4vw,28px);border-color:#393758 }
 .account-mark { font-size:2.6rem;height:42px;display:flex;align-items:center;margin-bottom:14px }
 .account-mark .tiles { display:block }

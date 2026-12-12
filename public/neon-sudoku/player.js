@@ -3,6 +3,7 @@ import { mergeDays } from './daily.js?v=accounts2'
 const endpoint = 'https://sudoku-auth.coding-around.com/account'
 const by = id => document.getElementById(id)
 const playerMarker = 'neon.player.active'
+const profileKey = 'neon.player.googleDisplay'
 const cacheKey = id => 'neon.player.pending.' + id
 const tabChannel = 'BroadcastChannel' in window ? new BroadcastChannel('neon.player') : null
 const readLocal = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
@@ -66,6 +67,38 @@ async function api(payload, keepalive=false) {
 function bytes(value) {
   return Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
 }
+// Private display hints only. Authentication and account selection happen on the server.
+function displayFields(value){
+  const clean=typeof value?.name==='string'?value.name.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu,'').trim():''
+  const name=Array.from(clean).slice(0,120).join('')
+  let picture=''
+  try{
+    const url=new URL(value?.picture)
+    if(/^https:\/\/lh[3-6]\.googleusercontent\.com$/.test(url.origin)&&
+       !url.username&&!url.password&&url.href.length<=2048)picture=url.href
+  }catch{ /* A Google account can have no picture. */ }
+  return {name,picture}
+}
+function googleDisplay(id,credential){
+  let fields
+  try{fields=JSON.parse(new TextDecoder().decode(bytes(credential.split('.')[1])))}
+  catch{ /* Missing optional profile fields must never prevent sign-in. */ }
+  return {id,...displayFields(fields),expires:Date.now()+30*86400000}
+}
+function avatar(profile){
+  const letters=profile.name.split(/\s+/u).slice(0,2).map(part=>Array.from(part)[0]).join('')
+  const badge=el('span',letters.toUpperCase()||'G','player-avatar')
+  badge.setAttribute('aria-hidden','true')
+  if(profile.picture){
+    const image=document.createElement('img')
+    image.alt=''
+    image.referrerPolicy='no-referrer'
+    image.onerror=()=>image.remove()
+    image.src=profile.picture
+    badge.append(image)
+  }
+  return badge
+}
 function encoded(value) {
   return value && btoa(String.fromCharCode(...new Uint8Array(value))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 }
@@ -113,6 +146,18 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   let user=null, days={}, pending=null, remote=null, saving=null, timer, reading=false
   let busy=false, mustSaveKey=false, revision=0, lastCheck=0, expired=false
   let stopGoogle=()=>{}
+  let profile=null, renderedProfile=null
+  const displayName=()=>profile?.name||(user.google?'My account':user.name)
+  function restoreProfile(data){
+    const saved=readLocal(profileKey)??profile
+    if(data.google&&saved?.id===data.id&&saved.expires>Date.now()){
+      if(profile?.id===saved.id&&profile.expires===saved.expires)return
+      profile={id:data.id,expires:saved.expires,...displayFields(saved)}
+    }else{
+      profile=null
+      store(profileKey,null)
+    }
+  }
   const supported=!!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials)
   const active=()=>Boolean(user)
   const status=()=>expired?'Sign in again':remote?'Review saves':pending?'Sync pending':'Saved'
@@ -121,8 +166,20 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     by('save-notice').hidden=!text
   }
   function render(){
-    by('player-name').textContent=user?'My account':'Sign in'
-    by('player-open').classList.toggle('linked-player',active())
+    const button=by('player-open')
+    by('player-name').textContent=profile?.name||(user?'My account':'Sign in')
+    button.classList.toggle('linked-player',active())
+    button.title=profile?.name?'My account · '+profile.name:''
+    if(profile!==renderedProfile){
+      renderedProfile=profile
+      button.querySelector('.player-avatar')?.remove()
+      const mark=modal.querySelector('.account-mark')
+      mark.querySelector('.player-avatar')?.remove()
+      if(profile){
+        button.prepend(avatar(profile))
+        mark.append(avatar(profile))
+      }
+    }
     repaint()
   }
   function screen(title,description,...nodes){
@@ -207,6 +264,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   function apply(data){
     expired=false
     user={id:data.id,name:data.name,passkeys:data.passkeys,google:data.google,recovery:data.recovery}
+    restoreProfile(data)
     revision=data.revision
     days=mergeDays({},data.progress.days)
     pending=null
@@ -221,11 +279,15 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     expired=false
     clearTimeout(timer)
     user=null
+    profile=null
+    store(profileKey,null)
     pending=remote=null
     days={}
     mustSaveKey=false
     install(guest())
     store(playerMarker,null)
+    by('account-title').textContent='My account'
+    by('account-description').textContent=''
     if(modal.open)modal.close()
     render()
     notice()
@@ -255,7 +317,12 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       lastCheck=Date.now()
       if(data.id!==id)enter(data)
       else if(data.revision!==revision)apply(data)
-      else {Object.assign(user,{passkeys:data.passkeys,google:data.google,recovery:data.recovery});notice()}
+      else {
+        Object.assign(user,{passkeys:data.passkeys,google:data.google,recovery:data.recovery})
+        restoreProfile(data)
+        render()
+        notice()
+      }
     }catch(e){
       if(!playing()&&!busy&&!pending&&e.message==='signed-out'){
         leave()
@@ -349,7 +416,9 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   }
   // Serialize challenge requests so a late response cannot replace a newer HttpOnly flow cookie.
   let googleRequest=Promise.resolve()
-  function googleButton(intent='login',after){
+  function googleButton(purpose='login',after){
+    const refreshProfile=purpose==='profile'
+    const intent=refreshProfile?'confirm':purpose
     const holder=el('div','Loading Google…','google-signin')
     const current=()=>holder.isConnected&&modal.open
     function retry(){
@@ -367,6 +436,17 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
         task(async()=>{
           try{
             const account=await api({op:'google-finish',action:intent,credential})
+            if(account.google&&['login','link','confirm'].includes(intent)){
+              profile=googleDisplay(account.id,credential)
+              store(profileKey,profile)
+            }
+            if(refreshProfile){
+              // Refresh the profile in place. Do not install a cloud snapshot over an active puzzle.
+              render()
+              open()
+              if(!profile?.name&&!profile?.picture)error.textContent='Google didn’t return a name or photo.'
+              return
+            }
             if(after){enter(account);await after();return}
             completeSignIn(intent,account)
           }catch(e){if(current())retry();throw e}
@@ -510,7 +590,8 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     if(supported&&user.passkeys)nodes.unshift(user.google?
       action('Disconnect Google',()=>{if(confirm('Keep your passkeys and sign out other devices?'))sign('unlink')}):
       action('Link Google',()=>sign('link')))
-    screen('Account settings',[user.name,user.google?'Google linked':'',user.passkeys?user.passkeys+(user.passkeys===1?' passkey':' passkeys'):''].filter(Boolean).join(' · '),...nodes)
+    if(user.google)nodes.unshift(action('Refresh Google profile',()=>screen('Refresh profile','Choose the same Google account to update your name and photo in this browser.',googleButton('profile'),action('Cancel',manage,'subtle'))))
+    screen('Account settings',[displayName(),user.google?'Google linked':'',user.passkeys?user.passkeys+(user.passkeys===1?' passkey':' passkeys'):''].filter(Boolean).join(' · '),...nodes)
   }
   function createAccount(){
     screen('Create an account','Use Google or create a passkey without an email address.',
@@ -553,7 +634,9 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       }))]
     if(hasGuest())choices.push(action('Import guest progress',importOffer))
     choices.push(action('Account settings',manage),action('Sign out',signOut,'subtle'))
-    screen(user.name,status()+' · Your regular, daily and shared puzzles sync automatically on the web.',...choices)
+    if(user.google&&!profile){
+      screen('My account','Confirm your linked Google account once to show your name and photo in this browser.',googleButton('profile'),...choices)
+    }else screen(displayName(),status()+' · Your regular, daily and shared puzzles sync automatically on the web.',...choices)
   }
   function snapshotGames(){return pending?.games || currentSnapshot().games}
   by('account-close').onclick=()=>modal.close()
@@ -566,6 +649,13 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     }
   }
   by('player-open').onclick=open
+  window.addEventListener('storage',event=>{
+    if(event.key!==profileKey||!user?.google)return
+    const saved=readLocal(profileKey)
+    if(saved?.id===user.id)restoreProfile(user)
+    else profile=null
+    render()
+  })
   window.addEventListener('online',()=>{if(pending)flush();else refresh()})
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
   window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
