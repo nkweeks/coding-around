@@ -9,14 +9,27 @@
   <title>Neon Sudoku Showdown · Coding Around</title>
   <link rel="icon" href="/coding-around-mark.svg?v=2">
   <link rel="canonical" href="https://coding-around.com/neon-sudoku">
-  <link rel="stylesheet" href="/neon-sudoku/site.css?v=win1">
-  <script type="module" src="/neon-sudoku/game.js?v=win1"></script>
+  <link rel="stylesheet" href="/neon-sudoku/site.css?v=motion1">
+  <script type="module" src="/neon-sudoku/game.js?v=motion1"></script>
 </head>
 <body class="play">
   <header>
     <a class="brand" href="/"><img src="/coding-around-mark.svg?v=2" width="58" height="32" alt="">Coding Around</a>
     <nav class="player-nav" aria-label="Account">
       <a id="game-menu" href="/neon-sudoku?menu">Menu</a>
+      <div id="audio-settings">
+      <button type="button" id="sound" aria-label="Audio settings" aria-expanded="false" aria-controls="audio-options">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z"/>
+          <path class="sound-on" d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>
+          <path class="sound-off" d="m16.5 9.5 5 5m0-5-5 5"/>
+        </svg>
+      </button>
+      <div id="audio-options" hidden>
+        <label>Music<input type="checkbox" role="switch" id="music-on"></label>
+        <label>Sound effects<input type="checkbox" role="switch" id="effects-on" checked></label>
+      </div>
+      </div>
       <button type="button" id="player-open" aria-haspopup="dialog" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#person"/></svg><span id="player-name">Sign in</span>
       </button>
@@ -32,9 +45,10 @@
       <symbol id="sync-icon" viewBox="0 0 24 24"><path d="M3 11A9 9 0 0 1 19 6l2 3m0-6v6h-6M21 13A9 9 0 0 1 5 18l-2-3m0 6v-6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     </defs></svg>
     <div class="neon-frame">
-      <svg class="lights" aria-hidden="true"><rect pathLength="900" /><rect pathLength="900" /><rect pathLength="900" /></svg>
       <div class="home-top">
-        <h1 aria-label="Neon Sudoku Showdown"><span class="tiles" aria-hidden="true"></span>SUDOKU</h1>
+        <canvas id="menu-scene" aria-hidden="true"></canvas>
+        <button id="spin-cube" type="button" aria-label="Spin the Sudoku cube"></button>
+        <h1 aria-label="Neon Sudoku Showdown">SUDOKU</h1>
         <button id="sync" hidden><svg><use href="#sync-icon"/></svg><span id="sync-title"></span></button>
       </div>
       <div class="home-layout">

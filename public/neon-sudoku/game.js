@@ -1,13 +1,18 @@
 import { dailySeed, decode, explain, generate, levels, pack, peers, solve } from './puzzle.js'
 import { journal, today } from './daily.js?v=accounts2'
 import { playerAccount } from './player.js?v=saves1'
-import { celebrate } from './victory.js?v=win1'
+import { celebrate } from './victory.js?v=motion1'
+import { correctCounts, completedAt, celebrateMove, clearMilestone } from './milestones.js?v=motion1'
+import { sound, setUpSound } from './sound.js?v=motion1'
+import { menuScene } from './menu-scene.js?v=motion1'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')
 const key = 'neon-sudoku.games.v1'
 const slots = ['solo', 'daily', 'shared']
 const games = {}
+setUpSound(byId('sound'))
+const spin=menuScene(byId('home'),byId('menu-scene'),byId('spin-cube'))
 const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 let slot
 let game
@@ -61,6 +66,7 @@ function save() {
 }
 
 function switchTo(name, next, opening = false) {
+  clearMilestone()
   byId('home').hidden=true
   byId('playing').hidden=false
   step = null
@@ -73,7 +79,7 @@ function switchTo(name, next, opening = false) {
   started = document.hidden ? null : performance.now()
   menu.close()
   // Merely opening a tab must not replace a newer save or count as a new play.
-  if (!opening) save()
+  if (!opening) { save();sound('start') }
   render()
   if(!opening && name==='daily') progress.started(next.label.slice(-10))
   window.scrollTo(0,0)
@@ -216,6 +222,7 @@ function updateTimer() {
 }
 
 function render() {
+  const counts=correctCounts(game)
   byId('explain').disabled = game.finished
   byId('explain').setAttribute('aria-expanded', String(Boolean(step)))
   byId('coach').hidden = !step
@@ -260,7 +267,13 @@ function render() {
     cell.setAttribute('aria-label', 'Row ' + (Math.floor(i / 9) + 1) + ', column ' + (i % 9 + 1) + ', ' + label)
     cell.tabIndex = i === Math.max(0, selected) ? 0 : -1
   }
-  for (const element of [...digits, byId('notes'), byId('erase'), byId('hint')]) {
+  for(const [i,digit] of digits.entries()){
+    const complete=counts[i+1]===9
+    digit.disabled=game.finished||complete
+    digit.classList.toggle('complete',complete)
+    digit.setAttribute('aria-label',complete?(i+1)+', all nine placed':String(i+1))
+  }
+  for (const element of [byId('notes'), byId('erase'), byId('hint')]) {
     element.disabled = game.finished
   }
   const filled = game.cells.filter((n, i) => n === game.solution[i]).length
@@ -270,13 +283,14 @@ function render() {
 }
 
 function place(n, hint = false, explained = false) {
-  if (game.finished) return
+  if (game.finished || (n && digits[n-1].disabled)) return
   if (selected < 0 || game.puzzle[selected]) {
     byId('status').textContent = 'Select an editable cell first.'
     return
   }
   step = null
-  if (pencil && !hint && !explained && n) {
+  const marking=pencil && !hint && !explained && n
+  if (marking) {
     if (game.cells[selected]) return
     game.notes[selected] ^= 1 << n
   } else {
@@ -287,6 +301,7 @@ function place(n, hint = false, explained = false) {
     game.notes[selected] = 0
     if (n) for (const i of peers[selected]) game.notes[i] &= ~(1 << n)
   }
+  clearMilestone()
   if (game.cells.every((value, i) => value === game.solution[i])) {
     game.elapsed = seconds()
     started = null
@@ -298,6 +313,13 @@ function place(n, hint = false, explained = false) {
   if(game.finished){
     if(account.active())account.flush()
     victory(game,selected)
+  }else if(!marking&&n&&n===game.solution[selected]){
+    const complete=digits[n-1].disabled
+    const units=completedAt(game,selected)
+    sound(complete?'digit':units.some(Boolean)?'unit':'place',n)
+    celebrateMove(game,selected,cells,digits[n-1],complete,units)
+  }else{
+    sound(marking?'note':n?'mistake':'erase',n)
   }
 }
 
@@ -308,6 +330,7 @@ function dismissStep() {
 }
 
 byId('explain').onclick = () => {
+  clearMilestone()
   if (step) return dismissStep()
   const wrong = game.cells.findIndex((n, i) => n && n !== game.solution[i])
   if (wrong >= 0) {
@@ -357,7 +380,7 @@ byId('daily').onclick = daily
 byId('new').onclick = newGame
 
 document.addEventListener('keydown', event => {
-  if (menu.open || byId('account').open || !game || game.finished || event.ctrlKey || event.metaKey || event.altKey) return
+  if (menu.open || byId('account').open || !byId('audio-options').hidden || !game || game.finished || event.ctrlKey || event.metaKey || event.altKey) return
   const { key } = event
   if (step) {
     if (key === 'Escape') dismissStep()
@@ -396,6 +419,7 @@ function localGames(){
   catch {unavailable();return {}}
 }
 function install(saved) {
+  clearMilestone()
   for(const name of slots)delete games[name]
   Object.assign(games,restoredGames(saved))
   slot=slots.includes(saved?.slot)?saved.slot:undefined
@@ -416,12 +440,14 @@ function pick(name){
   for(const chip of byId('levels').children) chip.setAttribute('aria-pressed',String(chip.textContent===name))
 }
 Object.keys(levels).forEach((name,i)=>{
-  const chip=button(name,()=>pick(name))
+  const chip=button(name,()=>{pick(name);spin();sound('level',i+1)})
   chip.style.setProperty('--accent',['#34d399','#22d3ee','#b491ff','#f472b6'][i])
   byId('levels').append(chip)
 })
 pick(difficulty)
 function home(){
+  clearMilestone()
+  sound('menu')
   menu.close()
   if(game && !game.finished)game.elapsed=seconds()
   started=null
@@ -451,6 +477,7 @@ byId('game-menu').onclick=event=>{
 }
 byId('today-play').onclick=daily
 function pauseForAccount(){
+  clearMilestone()
   if(!game || game.finished || started==null)return
   game.elapsed=seconds()
   started=null

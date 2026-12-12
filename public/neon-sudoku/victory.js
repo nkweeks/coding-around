@@ -1,3 +1,5 @@
+import { sound } from './sound.js?v=motion1'
+
 // Distances are in cell widths. The canvas projects the simulation onto the live board.
 const colors=['#50f5ff','#68aaff','#b597ff','#ff83cc','#ffce70','#80ffd6']
 const tau=Math.PI*2
@@ -215,7 +217,7 @@ export function celebrate(board,origin,done){
   const layer=document.getElementById('victory')
   const canvas=layer.querySelector('canvas')
   const ctx=canvas.getContext('2d')
-  if(motion.matches||document.hidden||!ctx||!ctx.roundRect||!CSS.supports('selector(:has(*))')){done();return}
+  if(motion.matches||document.hidden||!ctx||!ctx.roundRect||!CSS.supports('selector(:has(*))')){sound('solved');done();return}
   let frame,view,scene,start,simulated=0,ended=false
   const listeners=new AbortController()
   const options={signal:listeners.signal}
@@ -226,6 +228,8 @@ export function celebrate(board,origin,done){
     listeners.abort()
     layer.close()
     canvas.width=canvas.height=1
+    stopSound?.()
+    sound('solved')
     done()
   }
   function measure(){
@@ -258,6 +262,7 @@ export function celebrate(board,origin,done){
   scene={...createPieces([...board.children],origin,layout),particles:[]}
   sparks(scene.particles,scene.x,scene.y,'#9effff',40,10)
   layer.showModal()
+  const stopSound=sound('victory')
   layer.addEventListener('click',finish,options)
   layer.addEventListener('cancel',event=>{event.preventDefault();finish()},options)
   window.addEventListener('resize',measure,options)
