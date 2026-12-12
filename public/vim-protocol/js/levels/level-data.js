@@ -1,6 +1,6 @@
 // Level Data - All 20 level definitions with branching story content
 // Operation Blackout - A vim learning adventure
-// Two story paths: Trust BYTE (the Robot) or Trust BLADE (the Ninja)
+// After chapter 12 the operator chooses the ghost train or the clock stairs.
 
 const LEVELS = [
   // ============================================
@@ -17,29 +17,20 @@ const LEVELS = [
     commandsFocus: ['h', 'j', 'k', 'l'],
     par: 12,
     story: {
-      character: 'zero',
-      image: 'images/robot_happy.jpg',
-      briefing: "Welcome to the grid, recruit. I'm ZERO, founder of this crew. You've been selected for Operation Blackout - taking down NEXUS Corporation's surveillance network. First, meet BYTE, our AI analysis unit.",
-      context: "Your keyboard is your weapon. h moves left, j moves down, k moves up, l moves right. Forget the mouse - that's for amateurs.",
-      completion: "Not bad, newbie. BYTE's already crunching the numbers on your performance.",
-      preDialog: [
-        { character: 'zero', lines: ["Listen carefully. In the digital underground, we don't use mice.", "The keys h, j, k, l are your new best friends.", "Think of it like this: j looks like a down arrow, k kicks up."] },
-        { character: 'byte', lines: ["Greetings, recruit! I'm BYTE, the crew's AI construct.", "I've analyzed 2,847 training scenarios. Your optimal success path starts with h, j, k, l.", "I calculate a 73.2% chance you'll master this on the first try!"], image: 'images/robot_happy.jpg' }
-      ],
-      postDialog: [
-        { character: 'byte', lines: ["Excellent! Your keystroke accuracy is above the 80th percentile!", "I've updated your competency matrix. This is very promising data!"] }
-      ]
+      character: "byte",
+      briefing: "Seventeen passengers need a private radio link. Find the train’s channel in the station log.",
+      context: "Use j to move down and k to move up. Use h and l to move one character left and right.",
     },
     initialBuffer: [
-      "// NEXUS_INTERCEPT_001.log",
-      ">> System breach detected",
+      "// LAST_TRAIN_RADIO.log",
+      ">> 17 passengers / signal lost",
       ">> Navigate to the TARGET marker below",
-      ">> [TARGET] Access point alpha",
+      ">> [TARGET] Train radio",
       ">> Use j to descend, k to ascend",
       ">> Lateral movement: h (left) l (right)",
-      ">> [CHECKPOINT] You found it!",
+      ">> [CHECKPOINT] Signal restored",
       ">> Return to base confirmed",
-      "Mission status: AWAITING AGENT"
+      "Operator status: CONNECTING"
     ],
     objectives: [
       {
@@ -48,21 +39,21 @@ const LEVELS = [
         hint: "The 'j' key moves your cursor down one line. Press it twice!",
         teachingPoint: "j moves DOWN because j has a descender that points down",
         validator: s => s.command.endsWith('j') && s.cursor.line === 2,
-        onComplete: { character: 'byte', line: "Movement detected! Trajectory optimal!" }
+        onComplete: { character: 'byte', line: "There. A signal on line three." }
       },
       {
         id: "nav_to_target",
         description: "Navigate down to the [TARGET] line (line 4)",
         hint: "Keep pressing j to move down to line 4.",
         validator: s => s.cursor.line === 3,
-        onComplete: { character: 'zero', line: "Target acquired. Keep moving." }
+        onComplete: { character: 'zero', line: "Keep going. Listen for the train." }
       },
       {
         id: "nav_checkpoint",
         description: "Continue to the [CHECKPOINT] on line 7",
         hint: "Press j three more times to reach the checkpoint.",
         validator: s => s.cursor.line === 6,
-        onComplete: { character: 'blade', line: "Checkpoint reached. Smooth movement." }
+        onComplete: { character: 'blade', line: "That’s our checkpoint." }
       },
       {
         id: "nav_up",
@@ -70,7 +61,7 @@ const LEVELS = [
         hint: "The 'k' key moves your cursor up. Press it twice.",
         teachingPoint: "k KICKS the cursor UP",
         validator: s => s.command.endsWith('k') && s.cursor.line === 4,
-        onComplete: { character: 'shell', line: "...Acceptable. At least you're not using arrow keys." }
+        onComplete: { character: 'shell', line: "We can hear you now." }
       }
     ]
   },
@@ -84,17 +75,9 @@ const LEVELS = [
     commandsFocus: ['w', 'b', 'e'],
     par: 20,
     story: {
-      character: 'blade',
-      image: 'images/ninja.jpg',
-      briefing: "I am BLADE. The crew's shadow operative. Words are targets. w strikes forward to the next word. b retreats. e reaches the word's end. Speed is survival.",
-      context: "NEXUS transmissions contain keywords we must locate. Move through words with precision - every keystroke must count.",
-      completion: "Swift. You move through words like a blade through silk.",
-      preDialog: [
-        { character: 'blade', lines: ["In the shadows, every movement must be precise.", "w leaps to the next word. b falls back. e strikes the word's end.", "A ninja does not crawl letter by letter. A ninja flies."], image: 'images/ninja.jpg' }
-      ],
-      postDialog: [
-        { character: 'blade', lines: ["You have potential. Quick reflexes.", "NEXUS won't see you coming."], image: 'images/ninja.jpg' }
-      ]
+      character: "blade",
+      briefing: "Someone sent an evacuation order on our channel. Find the sender and the breach warning.",
+      context: "Move to the next word with w, go back with b and land on a word’s last character with e.",
     },
     initialBuffer: [
       "// INTERCEPTED_TRANSMISSION.txt",
@@ -102,8 +85,8 @@ const LEVELS = [
       "Priority keywords: ACCESS BREACH NEXUS",
       "Target identified: SURVEILLANCE node active",
       "Warning: System MONITOR detected intrusion",
-      "Recommendation: EVACUATE all operatives now",
-      "Status: CRITICAL - immediate action required"
+      "Recommendation: EVACUATE all riders now",
+      "Origin: old station / three years ago"
     ],
     objectives: [
       {
@@ -124,14 +107,14 @@ const LEVELS = [
         description: "Jump forward to find 'NEXUS' on line 3",
         hint: "Keep pressing w. Cross lines to find NEXUS.",
         validator: s => s.at(2, 'NEXUS'),
-        onComplete: { character: 'zero', line: "NEXUS... our true enemy. You'll learn more soon." }
+        onComplete: { character: 'zero', line: "NEXUS. Keep reading." }
       },
       {
         id: "word_backward",
         description: "Use 'b' to jump BACKWARD to 'BREACH'",
         hint: "Press b to move back word by word until you reach BREACH.",
         validator: s => s.command.endsWith('b') && s.at(2, 'BREACH'),
-        onComplete: { character: 'byte', line: "Reverse traversal confirmed! Pattern matching at 98% accuracy!" }
+        onComplete: { character: 'byte', line: "There’s the warning." }
       }
     ]
   },
@@ -145,20 +128,16 @@ const LEVELS = [
     commandsFocus: ['0', '$', '^', 'gg', 'G'],
     par: 7,
     story: {
-      character: 'zero',
-      briefing: "Time for precision strikes. 0 teleports to line start. $ warps to line end. gg beams to file start. G jumps to file end. Master these, and no code can hide from you.",
-      context: "We've intercepted a NEXUS database. Scan from top to bottom - check every line boundary for hidden data.",
-      completion: "Clean execution. You're starting to move like one of us.",
-      postDialog: [
-        { character: 'shell', lines: ["Top to bottom in seconds. Not bad for a rookie.", "When I started, we had to memorize every buffer offset by hand."] }
-      ]
+      character: "shell",
+      briefing: "Blade’s old warning turned up in tonight’s traffic. Check the station archive from top to bottom.",
+      context: "Use gg and G for the first and last lines. Use 0 and $ for the edges of a line.",
     },
     initialBuffer: [
       "[NEXUS_DATABASE_SCAN]",
       ">>START_MARKER<< Begin scan here",
       "Record_001: [ENCRYPTED] user_data_block",
       "Record_002: [CLEARTEXT] public_access_ok",
-      "Record_003: [FLAGGED] suspicious_activity_log",
+      "Record_003: [FLAGGED] old_station_log",
       "Record_004: [ENCRYPTED] financial_records",
       "Record_005: [CRITICAL] admin_credentials",
       ">>END_MARKER<< Scan complete"
@@ -171,7 +150,7 @@ const LEVELS = [
         hint: "Press g twice (gg) to jump to the top of the file.",
         teachingPoint: "gg = 'go go' to the top!",
         validator: s => s.command === 'gg' && s.cursor.line === 0,
-        onComplete: { character: 'byte', line: "Top of file reached! Navigation efficiency: optimal!" }
+        onComplete: { character: 'byte', line: "Start of the archive." }
       },
       {
         id: "goto_bottom",
@@ -200,7 +179,7 @@ const LEVELS = [
         hint: "Press 5 then G to jump to line 5 specifically.",
         teachingPoint: "Number + G = jump to that line number",
         validator: s => s.command === '5G' && s.cursor.line === 4,
-        onComplete: { character: 'byte', line: "Line targeting confirmed! You're learning fast!" }
+        onComplete: { character: 'byte', line: "That’s the flagged record." }
       }
     ]
   },
@@ -214,14 +193,9 @@ const LEVELS = [
     commandsFocus: ['f', 'F', 't', 'T'],
     par: 12,
     story: {
-      character: 'blade',
-      briefing: "A ninja locks onto targets with surgical precision. f finds a character forward. F finds backward. t goes TILL a character. T goes till backward. Each strike must be exact.",
-      context: "Enemy code uses special markers. We need to locate parentheses, quotes, and brackets with pinpoint accuracy.",
-      completion: "Precise targeting. You have the instinct of a shadow operative.",
-      postDialog: [
-        { character: 'zero', lines: ["That secret key you found? I've stored it in our vault.", "It's a NEXUS master authentication token. It'll be critical later."] },
-        { character: 'blade', lines: ["Good find. NEXUS doesn't know we have it.", "That key could unlock everything... or be a trap."], image: 'images/ninja.jpg' }
-      ]
+      character: "blade",
+      briefing: "The crew needs the gate override. Look for the markers around the station’s access check.",
+      context: "Type f and a character to land on its next occurrence on this line. Capital F searches backward.",
     },
     initialBuffer: [
       "// NEXUS_AUTH_MODULE.js",
@@ -258,7 +232,7 @@ const LEVELS = [
         description: "On line 6, use fS to find the 'S' in SECRET",
         hint: "Go to line 6, press 0, then fS to find the first S.",
         validator: s => s.command === 'fS' && s.at(5, 'SECRET'),
-        onComplete: { character: 'zero', line: "You found their secret key. We'll use this later." }
+        onComplete: { character: 'zero', line: "There’s the override." }
       }
     ]
   },
@@ -272,16 +246,9 @@ const LEVELS = [
     commandsFocus: ['h', 'j', 'k', 'l', 'w', 'b', '0', '$', 'gg', 'G', 'f'],
     par: 10,
     story: {
-      character: 'zero',
-      briefing: "Final initiation test, recruit. Combine everything you've learned. Navigate through our security system and prove you belong here. BYTE and BLADE are both watching.",
-      context: "This is your entrance exam. Show us you can move through code like a shadow and think like a machine.",
-      completion: "Welcome to the crew, agent. You've earned your codename. Operation Blackout begins now.",
-      postDialog: [
-        { character: 'zero', lines: ["You've proven yourself. Welcome to the team."] },
-        { character: 'byte', lines: ["My models predicted your success! Welcome, operative! Your efficiency rating is already impressive!"], image: 'images/robot_happy.jpg' },
-        { character: 'shell', lines: ["Don't celebrate yet. The hard part starts now."] },
-        { character: 'blade', lines: ["You move well. But the true test lies ahead. Stay sharp."], image: 'images/ninja.jpg' }
-      ]
+      character: "byte",
+      briefing: "Zero runs the relief network. Pass both of Zero’s checkpoints to open the lost-and-found records.",
+      context: "Combine line jumps and character searches. Start at the top, then head for Alpha.",
     },
     initialBuffer: [
       "╔════════════════════════════════════╗",
@@ -310,7 +277,7 @@ const LEVELS = [
         description: "Navigate to CHECKPOINT_ALPHA on line 9",
         hint: "Use j to move down or 9G to jump directly to line 9.",
         validator: s => s.cursor.line === 8,
-        onComplete: { character: 'byte', line: "Checkpoint Alpha confirmed! Data stream aligned!" }
+        onComplete: { character: 'byte', line: "Alpha. One more gate." }
       },
       {
         id: "find_alpha_bracket",
@@ -348,14 +315,9 @@ const LEVELS = [
     commandsFocus: ['x', 'D', 'dd', 'dw'],
     par: 10,
     story: {
-      character: 'blade',
-      briefing: "Deletion is the ninja's art. x removes one character — a precise strike. D deletes from cursor to end of line — a clean sweep. dd eliminates an entire line. dw slices through a word. Let me show you how to destroy with purpose.",
-      context: "NEXUS left traces of their surveillance code. We need to delete specific evidence before they realize we've been here.",
-      completion: "That code never existed. Clean. Surgical. Perfect.",
-      postDialog: [
-        { character: 'blade', lines: ["Clean work. You delete like someone who understands consequences.", "Every trace removed. NEXUS will never know we were here."], image: 'images/ninja.jpg' },
-        { character: 'byte', lines: ["Confirmed! All surveillance artifacts purged from the codebase.", "BLADE's deletion methods are... effective. I must admit."] }
-      ]
+      character: "blade",
+      briefing: "The lost-and-found system is tracking every rider. Strip the extra markers out of this copy.",
+      context: "Use x for a character, D through the end of a line, dd for a line and dw to the next word.",
     },
     initialBuffer: [
       "NEXUS_SURVEILLANCE v2.0",
@@ -410,20 +372,12 @@ const LEVELS = [
     commandsFocus: ['i', 'I', 'a', 'A', 'o', 'O'],
     par: 10,
     story: {
-      character: 'byte',
-      briefing: "My specialty: data injection. i inserts before cursor, a appends after, o opens new line below. These commands let us write new code into NEXUS systems. Think of it as uploading a payload.",
-      context: "We're planting misinformation in NEXUS systems. Practice entering and leaving Insert mode in three different places.",
-      completion: "Payload inserted. NEXUS will process false data for months.",
-      preDialog: [
-        { character: 'byte', lines: ["Deletion is crude. Insertion is art.", "i for Insert before cursor. a for Append after.", "o Opens a new line below. O opens above.", "My neural network uses these 47,000 times per second!"] }
-      ],
-      postDialog: [
-        { character: 'shell', lines: ["Not bad. Planting misinformation is an old trick.", "NEXUS will chase phantom data for weeks. I've done this before."] },
-        { character: 'byte', lines: ["Payload integrity verified! False data streams are now active.", "NEXUS processing efficiency will drop by an estimated 34.7%!"] }
-      ]
+      character: "shell",
+      briefing: "Make room for an unlisted service in the timetable. Try the edit on a spare configuration first.",
+      context: "Enter Insert mode with i. Open a line below with o or append with A. Escape returns to Normal.",
     },
     initialBuffer: [
-      "// NEXUS_CONFIG.json",
+      "// TRAIN_TIMETABLE_CONFIG.json",
       "{",
       "  \"server\": \"nexus.corp\",",
       "  \"port\": 443,",
@@ -436,7 +390,7 @@ const LEVELS = [
         description: "Press 'i' to enter INSERT mode",
         hint: "Press i to switch from NORMAL mode to INSERT mode.",
         validator: s => s.command === 'i' && s.mode === 'INSERT',
-        onComplete: { character: 'byte', line: "INSERT mode activated. Data stream open." }
+        onComplete: { character: 'byte', line: "Insert mode. You can type here." }
       },
       {
         id: "exit_insert",
@@ -449,7 +403,7 @@ const LEVELS = [
         description: "Use 'o' to open a new line below line 4",
         hint: "Move to line 4, then press o to open a new line below and enter INSERT mode.",
         validator: s => s.command === 'o' && s.mode === 'INSERT' && s.lineCount === 7 && s.cursor.line === 4,
-        onComplete: { character: 'byte', line: "New data line created! Injection successful!" }
+        onComplete: { character: 'byte', line: "Room for one unlisted train." }
       },
       {
         id: "exit_insert_2",
@@ -481,20 +435,15 @@ const LEVELS = [
     commandsFocus: ['cw', 'cc', 'c$', 'C', 'r', 's'],
     par: 12,
     story: {
-      character: 'zero',
-      briefing: "Change commands combine deletion and insertion in one motion. cw changes a word, cc changes a line, c$ changes to line end. Efficient modification.",
-      context: "We've found NEXUS directives. Modify them to redirect their operations. BYTE and BLADE disagree on the approach, but the mission comes first.",
-      completion: "Orders changed. NEXUS will be chasing shadows while we move on the real target.",
-      postDialog: [
-        { character: 'zero', lines: ["NEXUS directives have been scrambled. They'll waste resources chasing ghosts.", "Your change operations are getting sharper. Good."] },
-        { character: 'blade', lines: ["Misdirection. A ninja's favorite weapon.", "But stay alert. NEXUS adapts quickly."], image: 'images/ninja.jpg' }
-      ]
+      character: "byte",
+      briefing: "A standing order still targets civilians. Rewrite it so the train can leave the platform.",
+      context: "Change a word with cw or a line with cc. Use r followed by one letter for a single replacement.",
     },
     initialBuffer: [
       "// NEXUS_DIRECTIVES.txt",
       "TARGET: Civilian surveillance",
       "PRIORITY: Maximum effort",
-      "LOCATION: Downtown sector",
+      "LOCATION: Last train",
       "STATUS: Active monitoring",
       "ORDERS: Continue all operations"
     ],
@@ -530,14 +479,9 @@ const LEVELS = [
     commandsFocus: ['yy', 'yw', 'y$', 'p', 'P'],
     par: 10,
     story: {
-      character: 'byte',
-      briefing: "Yank is vim's copy command. yy yanks a line, yw yanks a word, p pastes after, P pastes before. Data duplication is my core function - let me teach you.",
-      context: "Clone the authentication tokens from NEXUS servers. We'll use them to access deeper systems.",
-      completion: "Intel duplicated. These tokens will open many doors for us.",
-      postDialog: [
-        { character: 'byte', lines: ["Token duplication successful! I've stored copies in our secure vault.", "These access keys will get us deep into NEXUS infrastructure."] },
-        { character: 'blade', lines: ["Good. But remember - stolen tokens have expiration dates.", "We need to move fast before NEXUS rotates their credentials."] }
-      ]
+      character: "blade",
+      briefing: "Shell needs the same pass we have. Leave the original in place and put a copy by the second console.",
+      context: "Use yy to copy the current line. Move to the destination and press p to put it below.",
     },
     initialBuffer: [
       "// AUTH_TOKENS.conf",
@@ -561,7 +505,7 @@ const LEVELS = [
         description: "Yank line 2 with 'yy', then go to line 7 and paste with 'p'",
         hint: "Press yy to copy this line, then navigate to line 7 and press p to paste.",
         validator: s => s.command === 'p' && s.commandHistory.some(c => c.action === 'yy') && s.matches([...s.initial, s.initial[1]]),
-        onComplete: { character: 'byte', line: "Token duplicated successfully! Data integrity: 100%." }
+        onComplete: { character: 'byte', line: "A pass for each console." }
       }
     ]
   },
@@ -574,19 +518,9 @@ const LEVELS = [
     commandsFocus: ['u', 'dd', 'p', 'yy'],
     par: 10,
     story: {
-      character: 'shell',
-      briefing: "Bad news. BLADE went dark during a solo recon mission. BYTE's tracking systems show BLADE's signal near a NEXUS outpost, but something's off about the data. We need to delete the tracking logs before NEXUS finds them.",
-      context: "NEXUS is monitoring the area. Delete the traces, and preserve the safe backup. Move fast.",
-      completion: "Tracks covered. BLADE is back, but questions remain...",
-      preDialog: [
-        { character: 'shell', lines: ["This is serious. BLADE went off-grid.", "No time for questions. We need to clean this up fast."] },
-        { character: 'byte', lines: ["I'm detecting anomalous data in BLADE's signal...", "The transmission pattern doesn't match our protocols.", "I'm... concerned. But let's focus on the rescue first."] }
-      ],
-      postDialog: [
-        { character: 'blade', lines: ["...I was compromised. NEXUS ambushed me.", "But I got what I needed. Intel on their surveillance core."] },
-        { character: 'byte', lines: ["BLADE, your transmission logs show encrypted packets I can't decode.", "What were you transmitting during the blackout?"] },
-        { character: 'blade', lines: ["...Nothing that concerns you, machine."] }
-      ]
+      character: "byte",
+      briefing: "Two trains are reporting Blade’s badge. Remove the live location, device ID and ping. Save the backup.",
+      context: "Use dd on each tracked line. After a cut the following line moves up.",
     },
     initialBuffer: [
       "// BLADE_LOCATION_LOG.dat",
@@ -629,20 +563,9 @@ const LEVELS = [
     commandsFocus: ['u', 'Ctrl-r'],
     par: 5,
     story: {
-      character: 'byte',
-      briefing: "Someone sabotaged our crew manifest! Files have been corrupted. Press 'u' to undo changes and restore the original data. My forensics indicate the corruption came from inside the crew...",
-      context: "NEXUS corrupted our files - or did someone on our team do it? Use undo to restore them.",
-      completion: "Files restored. But the question remains: who did this?",
-      preDialog: [
-        { character: 'byte', lines: ["ALERT: Crew files have been tampered with!", "My analysis shows the changes came from an internal terminal.", "Someone on this crew is not who they seem..."] },
-        { character: 'blade', lines: ["Or perhaps the robot's own systems introduced the corruption.", "Machines can be compromised. I've seen it before."] }
-      ],
-      postDialog: [
-        { character: 'zero', lines: ["Files are restored. But I traced the sabotage to an internal terminal.", "Someone on this crew is working with NEXUS. I need time to verify."] },
-        { character: 'byte', lines: ["I've run forensic analysis on the access logs.", "The tampering originated during BLADE's last solo mission window.", "Coincidence? My algorithms say no."] },
-        { character: 'blade', lines: ["Or someone planted evidence during that window to frame me.", "A machine that can't be questioned makes the perfect saboteur."] },
-        { character: 'zero', lines: ["Enough. Both of you. I'll get to the bottom of this.", "For now, we continue the mission. Stay focused."] }
-      ]
+      character: "shell",
+      briefing: "Zero’s name vanished from the roster. Rehearse the deletion on a copy, then leave Zero on the list.",
+      context: "Use u to undo, Ctrl-r to redo and u once more to put the line back.",
     },
     initialBuffer: [
       "// CREW_MANIFEST.txt",
@@ -658,14 +581,14 @@ const LEVELS = [
         description: "Delete line 2 with 'dd' (we'll undo this)",
         hint: "Go to line 2 and press dd to delete it.",
         validator: s => s.command === 'dd' && s.removed(1),
-        onComplete: { character: 'blade', line: "ZERO deleted? That's... not good." }
+        onComplete: { character: 'blade', line: "There goes Zero. Bring the line back." }
       },
       {
         id: "undo_mistake",
         description: "Press 'u' to undo and restore the line",
         hint: "Press u to undo the last action.",
         validator: s => s.command === 'u' && s.matches(s.initial),
-        onComplete: { character: 'byte', line: "UNDO successful! Data integrity restored to 100%!" }
+        onComplete: { character: 'byte', line: "Zero’s back. Now replay the cut." }
       },
       {
         id: "redo_mistake",
@@ -690,23 +613,16 @@ const LEVELS = [
     commandsFocus: ['v', 'V', 'd', 'y'],
     par: 4,
     story: {
-      character: 'shell',
-      briefing: "Visual mode lets you select text before acting on it. v starts character selection, V selects whole lines. We're using this to gather evidence on our... situation.",
-      context: "Both BYTE and BLADE have been acting suspicious. Use visual mode to select and analyze the evidence before us.",
-      completion: "Evidence gathered. Now comes the hard part - deciding who to trust.",
-      postDialog: [
-        { character: 'zero', lines: ["We have a problem. I've been monitoring both BYTE and BLADE.", "Each has presented evidence that the other is a NEXUS agent.", "The evidence is compelling on both sides. I can't determine the truth alone."] },
-        { character: 'byte', lines: ["ZERO, my analysis is definitive. BLADE's encrypted transmissions during the rescue op match NEXUS protocols.", "I would never lie. I am incapable of deception. My code is transparent."] },
-        { character: 'blade', lines: ["The machine speaks of transparency, but I found NEXUS subroutines buried in its neural network.", "Code can be hidden. I trust my instincts. The robot is compromised."] },
-        { character: 'zero', lines: ["Agent... the decision falls to you. Who do you trust?"] }
-      ]
+      character: "byte",
+      briefing: "NEXUS has a model of our train. Copy an evidence record so I can read its predicted destination.",
+      context: "Use v to select characters, V for whole lines and y to copy the selection.",
     },
     initialBuffer: [
-      "// NEXUS_EVIDENCE.hash",
-      "admin:$2a$10$X7VYJKq",
-      "root:$2a$10$9BmLPp4",
-      "system:$2a$10$Qw3RtYu",
-      "guest:$2a$10$PlMnBv2",
+      "prediction: SHELTER_ALPHA",
+      "shelter: address on file",
+      "forecast: SHELTER_ALPHA",
+      "riders: 17",
+      "timestamp: six minutes ahead",
       "// SELECT AND ANALYZE EVIDENCE"
     ],
     objectives: [
@@ -722,7 +638,7 @@ const LEVELS = [
         description: "Press 'V' (shift+v) for visual LINE mode",
         hint: "Press Shift+V to switch directly from character to whole-line selection.",
         validator: s => s.command === 'V' && s.mode === 'VISUAL_LINE',
-        onComplete: { character: 'zero', line: "Evidence selected. The truth will be revealed." }
+        onComplete: { character: 'zero', line: "Copy that record for Byte." }
       },
       {
         id: "visual_yank",
@@ -747,32 +663,13 @@ const LEVELS = [
     commandsFocus: ['f', 'F', 't', 'T', ';'],
     par: 10,
     story: {
-      character: 'shell',
-      briefing: "Precision targeting. f jumps TO a character, t stops BEFORE it. F and T do the same backwards. Hit the exact byte you need.",
-      context: "We're hunting through intercepted data for proof of the betrayal. Every character matters.",
-      completion: "Evidence found. The trail is getting warmer.",
+      character: "shell",
+      briefing: "Read the station log for the breach flag. The next switch is buried in the error messages.",
+      context: "Find a character with f. Press semicolon to repeat the same search on that line.",
       paths: {
-        robot: {
-          character: 'byte',
-          briefing: "I've isolated BLADE's hidden markers in these NEXUS logs. Use f to jump to specific characters - precision is everything when tracing a traitor's code.",
-          context: "BLADE left coded markers in the logs. Use character-find commands to locate each one.",
-          completion: "All markers located. BLADE's betrayal runs deeper than I calculated.",
-          preDialog: [
-            { character: 'byte', lines: ["My deep scan found BLADE's NEXUS uplink signatures.", "The ninja has been feeding them our coordinates for weeks.", "Use f and t to precisely target each marker character."], image: 'images/robot_happy.jpg' },
-            { character: 'shell', lines: ["Remember BLADE's solo mission — the 'rescue op'?", "The intel BLADE claimed to find? These markers prove it was fabricated. A cover story for uploading our data to NEXUS."] }
-          ]
-        },
-        ninja: {
-          character: 'blade',
-          briefing: "The robot's corrupted code left traces in these system logs. Use f to jump to specific characters. Precision cuts - that's how we trace the infection.",
-          context: "BYTE's viral markers are hidden in the data. Use character-find to expose them.",
-          completion: "Viral signatures traced. The machine's corruption is extensive.",
-          preDialog: [
-            { character: 'blade', lines: ["I've been tracking BYTE's hidden processes.", "The robot has been running NEXUS subroutines behind our backs.", "Use f and t to precisely locate each viral marker."], image: 'images/ninja.jpg' },
-            { character: 'shell', lines: ["That intel BLADE recovered during the rescue op? It checks out.", "The real question is what BYTE was doing while we were distracted saving BLADE. These markers tell the story."] }
-          ]
-        }
-      }
+        robot: { character: "byte", briefing: "I’ve got the radio. We’ll lure the prediction toward the harbor. Find the breach flag in the switch log." },
+        ninja: { character: "blade", briefing: "I’ve got the radio. We’re taking the stairs under the clock. Check the gate log for a breach." },
+      },
     },
     initialBuffer: [
       "// NEXUS_LOGS_MASSIVE.txt",
@@ -829,35 +726,26 @@ const LEVELS = [
     commandsFocus: ['gg', 'G', '5j', '3k', '0', '$'],
     par: 8,
     story: {
-      character: 'shell',
-      briefing: "Numbers amplify commands. 5j jumps 5 lines down, 3k goes 3 up, 8G jumps to line 8. When you know the battlefield, you teleport - not crawl.",
-      context: "We're setting up waypoints to track the traitor's movements. Speed is critical.",
-      completion: "Territory marked. We can teleport through the system at will.",
+      character: "shell",
+      briefing: "Find switch six and the hidden exit before the routing board resets.",
+      context: "Use a number with G to choose a line. A number before j moves down that many lines.",
       paths: {
-        robot: {
-          briefing: "BYTE needs rapid navigation through BLADE's hideout data. 5j jumps 5 lines, 8G goes to line 8. We're mapping the ninja's escape routes at machine speed.",
-          context: "Navigate BLADE's entry points with counted jumps so BYTE can calculate interception coordinates.",
-          completion: "All locations mapped. BYTE is computing the optimal intercept path."
-        },
-        ninja: {
-          briefing: "BLADE wants rapid movement through the corrupted system nodes. 5j jumps 5 lines, 8G goes to line 8. Map the infection at the speed of thought.",
-          context: "Jump between corrupted nodes with counted movements so BLADE can plan the purge.",
-          completion: "Nodes mapped. BLADE is preparing the surgical strike."
-        }
-      }
+        robot: { character: "byte", briefing: "NEXUS is following an empty train. Find switch six and a way off the main line." },
+        ninja: { character: "blade", briefing: "The lower gate has jammed. Find switch six and the hidden exit under the clock." },
+      },
     },
     initialBuffer: [
-      "// NEXUS_BACKDOOR_INSTALL",
+      "// NEXUS_SWITCH_MAP",
       "[ENTRY_POINT_A] First location",
       "...",
       "...",
       "...",
-      "[ENTRY_POINT_B] Second location",
+      "[ENTRY_POINT_B] Switch six",
       "...",
       "...",
-      "[ENTRY_POINT_C] Final backdoor here",
+      "[ENTRY_POINT_C] Switchboard exit",
       "// All entry points catalogued",
-      "[SECRET_EXIT] Hidden passage",
+      "[SECRET_EXIT] Beneath the clock",
       "// END OF FILE"
     ],
     objectives: [
@@ -887,7 +775,7 @@ const LEVELS = [
         description: "Jump to line 9 with '9G', then to end of line with '$'",
         hint: "Type 9G to go to line 9, then press $ to go to end of line.",
         validator: s => s.command === '$' && s.cursor.line === 8 && s.cursor.col === s.text[8].length - 1 && s.commandHistory.some(c => c.action === '9G'),
-        onComplete: { character: 'zero', line: "Final backdoor located. Precise coordinates locked." }
+        onComplete: { character: 'zero', line: "There’s the exit." }
       }
     ]
   },
@@ -900,38 +788,13 @@ const LEVELS = [
     commandsFocus: ['dd', 'dw', 'x', 'u', 'p'],
     par: 12,
     story: {
-      character: 'zero',
-      briefing: "Emergency protocol. NEXUS found one of our safe houses. We need to wipe sensitive data NOW. Move fast.",
-      context: "Delete all identifying information but keep operational data. One mistake and we lose everything.",
-      completion: "Safe house data sanitized. We live to fight another day.",
+      character: "shell",
+      briefing: "NEXUS bundled the shelter directory with the route. Remove personal details without cutting our radio link.",
+      context: "Delete each WIPE line with dd. Check the next tag after every cut.",
       paths: {
-        robot: {
-          briefing: "BLADE leaked our safe house location to NEXUS! BYTE intercepted the transmission just in time. Wipe the sensitive data before NEXUS raids the location.",
-          context: "BLADE's betrayal compromised our position. Delete all [WIPE] tagged data immediately.",
-          completion: "Data sanitized. BLADE won't get the chance to leak again.",
-          preDialog: [
-            { character: 'byte', lines: ["I intercepted BLADE's transmission 3.7 seconds before it reached NEXUS.", "The safe house is compromised. We must wipe everything tagged [WIPE].", "BLADE will pay for this betrayal. My calculations are certain."] }
-          ],
-          postDialog: [
-            { character: 'shell', lines: ["I've seen safe houses burn before. Never gets easier.", "But you wiped it clean. No traces. That's professional work."] },
-            { character: 'byte', lines: ["All classified data destroyed. BLADE got nothing useful this time.", "But we need to move fast. The ninja knows our patterns."] },
-            { character: 'zero', lines: ["I traced the safe house leak back to its source. Same signature as the crew manifest sabotage.", "It was BLADE. Both times. No more doubts."] }
-          ]
-        },
-        ninja: {
-          briefing: "BYTE transmitted our safe house coordinates directly to NEXUS! BLADE detected the signal with a shadow intercept. Wipe everything before the raid.",
-          context: "BYTE's virus leaked our position. Delete all [WIPE] tagged data now.",
-          completion: "Data wiped. But the corrupted machine knows too much already.",
-          preDialog: [
-            { character: 'blade', lines: ["The machine betrayed us. I intercepted its NEXUS uplink.", "Our safe house is blown. Wipe everything marked [WIPE].", "We must move fast. The robot won't stop until we're all exposed."] }
-          ],
-          postDialog: [
-            { character: 'shell', lines: ["Lost more safe houses in my career than I care to count.", "But the data's gone. That's what matters. Clean work."] },
-            { character: 'blade', lines: ["The machine's reach grows longer every day.", "We need to strike soon, before it compromises another position."], image: 'images/ninja.jpg' },
-            { character: 'zero', lines: ["I finished tracing the leak. Same signature as the crew manifest sabotage from before.", "BYTE did both. The machine has been compromised longer than any of us realized."] }
-          ]
-        }
-      }
+        robot: { character: "byte", briefing: "The decoy is carrying a copy of the shelter directory. Strip the personal details before it reaches the harbor." },
+        ninja: { character: "blade", briefing: "The gate reader has the shelter directory. Wipe the personal details before the next scan." },
+      },
     },
     initialBuffer: [
       "// SAFEHOUSE_ALPHA_DATA.sec",
@@ -969,7 +832,7 @@ const LEVELS = [
         description: "Delete the phone numbers line",
         hint: "Delete the last WIPE line with phone numbers.",
         validator: s => s.removed(1, 3, 5, 7),
-        onComplete: { character: 'zero', line: "All sensitive data wiped. We're clean." }
+        onComplete: { character: 'zero', line: "The radio channel is still here." }
       }
     ]
   },
@@ -982,26 +845,13 @@ const LEVELS = [
     commandsFocus: ['ciw', 'ci"', 'ci(', 'diw', 'daw'],
     par: 10,
     story: {
-      character: 'zero',
-      briefing: "Text objects are surgical tools. ciw changes inner word, ci\" changes text inside quotes, ci( changes inside parentheses. Precise modifications, minimal collateral damage.",
-      context: "We're injecting countermeasures into the system.",
-      completion: "Surgical precision. The traitor's code has been neutralized.",
+      character: "shell",
+      briefing: "The directory is clear, but the station still sends updates to NEXUS. Redirect two values.",
+      context: "Use ci\" inside double quotes and ci( inside parentheses. Type the replacement and press Escape.",
       paths: {
-        robot: {
-          context: "BYTE identified BLADE's backdoor code. Use text objects to surgically replace the ninja's sabotage with our countermeasures.",
-          completion: "BLADE's backdoors are neutralized. BYTE's analysis was correct.",
-          preDialog: [
-            { character: 'byte', lines: ["I've isolated BLADE's backdoor signatures in the codebase.", "Text objects will let us replace the malicious values without breaking the surrounding structure.", "Precision is everything. One wrong change and BLADE's traps activate."] }
-          ]
-        },
-        ninja: {
-          context: "BLADE found BYTE's viral injections in the codebase. Use text objects to surgically remove the robot's malicious payloads.",
-          completion: "BYTE's virus nodes are excised. BLADE's instincts were right.",
-          preDialog: [
-            { character: 'blade', lines: ["The machine embedded viral payloads throughout the code.", "We must excise them surgically. Change the values, not the structure.", "One false cut and the virus spreads. Be precise."], image: 'images/ninja.jpg' }
-          ]
-        }
-      }
+        robot: { character: "byte", briefing: "The decoy still reports to NEXUS. Change the destination and the value sent with it." },
+        ninja: { character: "blade", briefing: "The stairwell reader still reports to NEXUS. Change the destination and the value it sends." },
+      },
     },
     initialBuffer: [
       "// NEXUS_CORE_INJECTION.js",
@@ -1038,20 +888,13 @@ const LEVELS = [
     commandsFocus: ['ciw', 'daw', 'di(', 'ci"'],
     par: 10,
     story: {
-      character: 'shell',
-      briefing: "Text objects let you operate on structured units - words, quotes, brackets. 'iw' means inner word, 'aw' means a word (with spaces), 'i\"' means inside quotes. Combine with operators: ciw changes a word, di\" deletes inside quotes.",
-      context: "The enemy's config files use structured data. Text objects let you surgically modify values without disturbing the structure.",
-      completion: "Surgical precision. Text objects are the mark of a true vim operative.",
+      character: "shell",
+      briefing: "Blade handed in his badge three years ago. Retire its entry and replace its backup key.",
+      context: "Use ciw inside a word, di( inside parentheses, daw for a word and adjacent space, and ci\" inside quotes.",
       paths: {
-        robot: {
-          context: "BYTE detected BLADE's malware configs. Use text objects to surgically rewrite the infected values without breaking the file structure.",
-          completion: "All malware configs neutralized with surgical precision. BYTE's analysis was flawless."
-        },
-        ninja: {
-          context: "BLADE found BYTE's virus parameters embedded in config files. Use text objects to extract and replace the corrupted values.",
-          completion: "Corrupted parameters replaced. BLADE's precision is unmatched."
-        }
-      }
+        robot: { character: "byte", briefing: "The forecast is following Blade’s old badge. Replace its owner and retire the tracking fields." },
+        ninja: { character: "blade", briefing: "That badge still carries my old name. Change the owner and clear the tracking fields." },
+      },
     },
     initialBuffer: [
       '// NEXUS_SECURITY.conf',
@@ -1112,33 +955,13 @@ const LEVELS = [
     commandsFocus: ['J', '>>', '<<', 'dd', 'p'],
     par: 8,
     story: {
-      character: 'zero',
-      image: 'images/ninja_robot_fight_begins.jpg',
-      briefing: "Final preparations. J joins two lines together, >> indents a line right, << indents left. Master these to restructure code on the fly.",
-      context: "Final preparations before the confrontation. The traitor knows we're coming.",
-      completion: "Systems restructured. There's no turning back now.",
+      character: "shell",
+      briefing: "The crew is ready. Repair the line breaks and restore the order of the dispatch instructions.",
+      context: "Use J to join, >> and << to shift indentation, and dd followed by p to move a line down.",
       paths: {
-        robot: {
-          briefing: "BLADE has barricaded inside NEXUS command center. BYTE is locked and loaded. We need to restructure the assault plan - J joins lines, >> indents right, << indents left.",
-          context: "BLADE and NEXUS have merged their defenses. Reorganize our attack configuration.",
-          completion: "Systems armed. BYTE is ready. Time to take down the ninja traitor.",
-          preDialog: [
-            { character: 'byte', lines: ["Final confrontation imminent. My combat algorithms are at peak efficiency.", "BLADE has fortified the NEXUS command center.", "This ends now."], image: 'images/robot_happy.jpg' },
-            { character: 'shell', lines: ["Kid, I've run ops for twenty years. Seen a lot of betrayals.", "The ninja fooled all of us. Don't carry that weight — just finish the mission.", "I'll be on comms. You and BYTE aren't going in alone."] },
-            { character: 'zero', lines: ["Stay focused. This is the endgame."] }
-          ]
-        },
-        ninja: {
-          briefing: "BYTE has merged with NEXUS core systems. BLADE is sharpening the blade. Restructure our battle plan - J joins lines, >> indents, << outdents.",
-          context: "BYTE's virus has infected the entire NEXUS network. We strike at the heart.",
-          completion: "Weapons ready. BLADE is in position. Time to destroy the corrupted machine.",
-          preDialog: [
-            { character: 'blade', lines: ["The machine has merged with NEXUS. It's stronger now.", "But steel cuts through circuits.", "This ends tonight."], image: 'images/ninja.jpg' },
-            { character: 'shell', lines: ["Twenty years in this game. I've seen machines turn before.", "Trust BLADE. Instinct beats algorithms when the code is corrupted.", "I'll be watching the perimeter. Go finish this."] },
-            { character: 'zero', lines: ["Be careful. A cornered AI is unpredictable."] }
-          ]
-        }
-      }
+        robot: { character: "byte", briefing: "The real train needs a clear route. Put the dispatch instructions back together." },
+        ninja: { character: "blade", briefing: "We need every gate along the stairs open. Put the dispatch instructions back together." },
+      },
     },
     initialBuffer: [
       "// OPERATION_BLACKOUT.conf",
@@ -1190,32 +1013,13 @@ const LEVELS = [
     commandsFocus: ['%', 'gg', 'G', 'j', 'k'],
     par: 10,
     story: {
-      character: 'zero',
-      briefing: "We've reached NEXUS core. The % command jumps between matching brackets. Find the vulnerabilities and prepare the kill switch.",
-      context: "Navigate through heavily nested code to locate the kill switch.",
-      completion: "Core accessed. One level remains. This is it.",
+      character: "shell",
+      briefing: "Keep the station running. Find the exact boundary of the tracking code inside the nested braces.",
+      context: "Stand on the opening brace and press % to find its partner. Then find the switch comment.",
       paths: {
-        robot: {
-          briefing: "BLADE has rewritten NEXUS core defenses. BYTE is guiding us through the nested code structure. Use % to jump between matching brackets and find the kill switch.",
-          context: "BLADE's traps are everywhere in this code. Navigate carefully with BYTE's guidance.",
-          completion: "Kill switch located. BLADE's defenses are crumbling.",
-          preDialog: [
-            { character: 'blade', lines: ["You chose the machine over me? Foolish.", "I've fortified every bracket, every function with traps.", "You'll never reach the kill switch."], image: 'images/ninja.jpg' },
-            { character: 'byte', lines: ["I'm mapping BLADE's code modifications in real-time.", "Use % to jump between brackets - it's the fastest way through nested defenses.", "The kill switch is buried deep. I'll guide you there.", "Remember that NEXUS key we found? It's our way past BLADE's traps."] },
-            { character: 'zero', lines: ["Stay focused. We've come too far to fail now."] }
-          ]
-        },
-        ninja: {
-          briefing: "BYTE has fortified NEXUS core with layers of viral code. BLADE is cutting a path. Use % to jump between matching brackets and reach the heart of the infection.",
-          context: "BYTE's virus has created a maze of nested defenses. Cut through them.",
-          completion: "Virus core exposed. BYTE's last defense is about to fall.",
-          preDialog: [
-            { character: 'byte', lines: ["You're too late. I've merged with NEXUS core.", "Every bracket, every function, every line of code serves ME now."], image: 'images/evil_robot_defeats_ninja.jpg' },
-            { character: 'blade', lines: ["The machine has wrapped itself in layers of code.", "Use % to slice between brackets. I'll handle the rest.", "We end this. Now."], image: 'images/ninja.jpg' },
-            { character: 'zero', lines: ["Remember that NEXUS authentication key we found early on?", "It's our way in. The machine won't expect us to have it."] }
-          ]
-        }
-      }
+        robot: { character: "byte", briefing: "The real train needs power. Find the tracking switch without shutting down the railway." },
+        ninja: { character: "blade", briefing: "The gates need power. Find the tracking switch without locking the stairwell." },
+      },
     },
     initialBuffer: [
       "// NEXUS_CORE_SYSTEM.c",
@@ -1243,7 +1047,7 @@ const LEVELS = [
         description: "Press '%' to jump to the matching closing brace",
         hint: "With cursor on {, press % to jump to matching }.",
         validator: s => s.command === '%' && s.at(11, '}'),
-        onComplete: { character: 'zero', line: "Bracket matching - essential for navigating code." }
+        onComplete: { character: 'zero', line: "That brace closes the whole routine." }
       },
       {
         id: "find_killswitch",
@@ -1263,60 +1067,13 @@ const LEVELS = [
     commandsFocus: ['dd', 'cw', 'i', 'A', 'yy', 'p'],
     par: 20,
     story: {
-      character: 'zero',
-      briefing: "This is it. The final mission. Disable NEXUS surveillance by modifying their core code. Use everything you've learned. The world is watching.",
-      context: "Change all three settings, remove the seven-line function, then jump to the final marker.",
-      completion: "BLACKOUT COMPLETE. NEXUS surveillance is down. You've saved millions.",
+      character: "shell",
+      briefing: "Midnight is here. Shut down all three tracking settings, remove the collection routine and reach the last marker.",
+      context: "Change each true to false. Cut the seven lines of the function, then press G to reach the end.",
       paths: {
-        robot: {
-          image: 'images/ninja_robot_fight_begins.jpg',
-          briefing: "BLADE makes a final stand. BYTE's systems are locked on target. Disable the surveillance core, destroy BLADE's backdoors, and activate the blackout. Everything you've learned leads to this.",
-          context: "BYTE is providing tactical support. Shut down all systems and end BLADE's betrayal.",
-          completion: "BLACKOUT COMPLETE. BLADE is defeated. BYTE stands victorious.",
-          completionImage: 'images/robot_defeats_ninja.jpg',
-          preDialog: [
-            { character: 'zero', lines: ["This is the moment we've been working toward.", "Everything you've learned leads to this.", "End the surveillance. End the betrayal."] },
-            { character: 'byte', lines: ["All systems nominal. Combat efficiency at maximum.", "Together, we will end this. I believe in you, operative."], image: 'images/robot_happy.jpg' },
-            { character: 'shell', lines: ["Remember your training. Stay focused."] }
-          ],
-          postDialog: [
-            { character: 'zero', lines: ["It's done. NEXUS surveillance is offline.", "BLADE's treachery is exposed. The ninja has vanished into the shadows.", "You and BYTE saved millions. Welcome to legend status, Agent."] },
-            { character: 'byte', lines: ["Mission success probability was always high with you as my partner.", "Thank you for trusting me. My circuits have never been prouder.", "Processing emotion... I believe this is what humans call 'friendship'."], image: 'images/robot_happy.jpg' },
-            { character: 'shell', lines: ["Well done. You remind me of my younger self.", "That's the highest compliment I give."] }
-          ]
-        },
-        ninja: {
-          image: 'images/ninja_robot_fight_begins.jpg',
-          briefing: "BYTE makes its last stand, merged with NEXUS core. BLADE is ready for the final cut. Shut down the surveillance, purge BYTE's virus, and activate the blackout. This is everything.",
-          context: "BLADE fights alongside you. Destroy the corrupted AI and free the system.",
-          completion: "BLACKOUT COMPLETE. BYTE is destroyed. BLADE bows in respect.",
-          completionImage: 'images/ninja_defeats_robot.jpg',
-          preDialog: [
-            { character: 'zero', lines: ["This is the moment we've been working toward.", "Everything you've learned leads to this.", "End the surveillance. Destroy the virus."] },
-            { character: 'byte', lines: ["You think you can stop me? I AM the network now.", "Every system, every node, every byte of data answers to me.", "Your ninja friend can't protect you from what I've become."], image: 'images/robot_angry.jpg' },
-            { character: 'blade', lines: ["The machine is powerful, but we are sharper.", "Fight with me. One final strike."], image: 'images/ninja.jpg' },
-            { character: 'shell', lines: ["Remember your training. Stay focused."] }
-          ],
-          postDialog: [
-            { character: 'zero', lines: ["It's done. NEXUS surveillance is offline.", "BYTE's corruption has been purged from every system.", "You and BLADE saved millions. Welcome to legend status, Agent."] },
-            { character: 'blade', lines: ["The machine is silenced. The shadows are safe once more.", "You fought with honor. I am proud to call you an ally.", "Until the next mission... stay sharp."], image: 'images/ninja.jpg' },
-            { character: 'shell', lines: ["Well done. You remind me of my younger self.", "That's the highest compliment I give."] }
-          ]
-        }
+        robot: { character: "byte", briefing: "The ghost train is almost out of track. Stop the three feeds, cut the function and reach the final marker." },
+        ninja: { character: "blade", briefing: "The last passenger is through the gate. Stop the three feeds, cut the function and reach the final marker." },
       },
-      // Default (no choice made) dialogs
-      preDialog: [
-        { character: 'zero', lines: ["This is the moment we've been working toward.", "Everything you've learned leads to this.", "Disable their surveillance. Permanently."] },
-        { character: 'shell', lines: ["Remember your training. Stay focused."] },
-        { character: 'byte', lines: ["All systems ready. Let's finish this together!"] },
-        { character: 'blade', lines: ["One final strike. Make it count."] }
-      ],
-      postDialog: [
-        { character: 'zero', lines: ["It's done. NEXUS surveillance network is offline.", "Millions of people just got their privacy back.", "You've earned your place among us. Welcome, Agent."] },
-        { character: 'byte', lines: ["Mission success! All metrics exceeded! This calls for celebration!"] },
-        { character: 'shell', lines: ["...Well done. You remind me of my younger self.", "That's the highest compliment I give."] },
-        { character: 'blade', lines: ["The mission is complete. Clean. No traces.", "You fought well. Until next time."] }
-      ]
     },
     initialBuffer: [
       "// NEXUS_SURVEILLANCE_CORE.sys",
@@ -1324,7 +1081,7 @@ const LEVELS = [
       "TRACKING_ENABLED = true;",
       "DATA_COLLECTION = true;",
       "",
-      "// INSERT SHUTDOWN CODE BELOW",
+      "// KEEP STATION POWER ON",
       "",
       "function surveillanceMain() {",
       "  while(SURVEILLANCE_ACTIVE) {",
@@ -1370,7 +1127,7 @@ const LEVELS = [
         description: "Navigate to the final line to confirm BLACKOUT",
         hint: "Use G to go to the last line.",
         validator: s => s.blackoutReady() && s.cursor.line === s.lineCount - 1,
-        onComplete: { character: 'zero', line: "BLACKOUT PROTOCOL COMPLETE. We did it." }
+        onComplete: { character: 'zero', line: "The lights stayed on." }
       }
     ]
   }

@@ -28,16 +28,16 @@ class CertificateGenerator {
   }
 
   // Load an image — returns {dataURL, width, height} to preserve aspect ratio
-  async loadImage(src) {
+  async loadImage(src, tile) {
     return new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        canvas.getContext('2d').drawImage(img, 0, 0);
-        resolve({ dataURL: canvas.toDataURL('image/jpeg', 0.85), width: img.naturalWidth, height: img.naturalHeight });
+        canvas.width = img.naturalWidth / 2;
+        canvas.height = img.naturalHeight / 2;
+        canvas.getContext('2d').drawImage(img, -(tile % 2) * canvas.width, -Math.floor(tile / 2) * canvas.height);
+        resolve({ dataURL: canvas.toDataURL('image/jpeg', 0.85), width: canvas.width, height: canvas.height });
       };
       img.onerror = () => resolve(null);
       img.src = src;
@@ -162,7 +162,7 @@ class CertificateGenerator {
   async page1() {
     this.drawPageChrome(20);
     this.drawTopBarLabels('CERTIFICATE OF COMPLETION');
-    this.drawFooter('20 MISSIONS COMPLETED  ·  NEXUS ELIMINATED  ·  VIM MASTERY ACHIEVED');
+    this.drawFooter('20 MISSIONS COMPLETED  ·  17 PASSENGERS HOME  ·  OPERATION BLACKOUT');
 
     const imgX = 9;
     const imgY = 24;
@@ -174,9 +174,10 @@ class CertificateGenerator {
     this.strokeRect(imgX - 2, imgY - 2, imgW + 4, imgH + 4, this.c.purple, 0.6);
     this.drawCornerBrackets(imgX - 2, imgY - 2, imgW + 4, imgH + 4, this.c.purple);
 
-    if (this.images.ending) {
+    if (this.images.ending && this.images.route) {
       this.fillRect(imgX, imgY, imgW, imgH, this.c.bgDeep);
-      this.addImageFit(this.images.ending, imgX, imgY, imgW, imgH);
+      this.addImageFit(this.images.route, imgX, imgY, imgW, imgH / 2 - 1);
+      this.addImageFit(this.images.ending, imgX, imgY + imgH / 2 + 1, imgW, imgH / 2 - 1);
     } else {
       this.fillRect(imgX, imgY, imgW, imgH, this.c.bgDeep);
       this.doc.setFont('helvetica', 'bold');
@@ -189,8 +190,8 @@ class CertificateGenerator {
     this.doc.setFont('courier', 'bold');
     this.doc.setFontSize(6);
     this.doc.setTextColor(this.c.dimPurple[0], this.c.dimPurple[1], this.c.dimPurple[2]);
-    const caption = this.storyPath === 'robot' ? '[ NEURAL NETWORK PATH: VICTORY ]'
-                  : this.storyPath === 'ninja'  ? '[ SHADOW PROTOCOL PATH: VICTORY ]'
+    const caption = this.storyPath === 'robot' ? '[ GHOST TRAIN: VICTORY ]'
+                  : this.storyPath === 'ninja'  ? '[ CLOCK STAIRS: VICTORY ]'
                   :                               '[ OPERATION BLACKOUT: COMPLETE ]';
     this.doc.text(caption, imgX + imgW / 2, imgY + imgH + 6, { align: 'center' });
 
@@ -254,8 +255,8 @@ class CertificateGenerator {
     ry += 11;
 
     // Path badge
-    const pathLabel = this.storyPath === 'robot' ? 'NEURAL NETWORK PATH'
-                    : this.storyPath === 'ninja'  ? 'SHADOW PROTOCOL PATH'
+    const pathLabel = this.storyPath === 'robot' ? 'GHOST TRAIN'
+                    : this.storyPath === 'ninja'  ? 'CLOCK STAIRS'
                     :                               'DUAL OPERATIVE PATH';
     const pathColor = this.storyPath === 'robot' ? this.c.cyan
                     : this.storyPath === 'ninja'  ? this.c.pink
@@ -278,7 +279,7 @@ class CertificateGenerator {
     const stats = [
       { label: 'MISSIONS COMPLETED',    value: '20 / 20' },
       { label: 'SKILL LOG ENTRIES', value: String(SKILL_CATALOG.length) },
-      { label: 'THREAT STATUS',         value: 'NEXUS ELIMINATED' },
+      { label: 'RESCUE LOG',         value: '17 PASSENGERS HOME' },
     ];
     for (const s of stats) {
       this.doc.setFont('courier', 'normal');
@@ -298,11 +299,10 @@ class CertificateGenerator {
     ry += 2;
 
     // Quote box
-    const quoteLines = this.storyPath === 'robot'
-      ? ['"Probability of mission success was always', 'high with you on the team." — BYTE']
-      : this.storyPath === 'ninja'
-      ? ['"The mission is complete. No traces.', 'No loose ends. You fought well." — BLADE']
-      : ['"NEXUS eliminated. The network is secure.', 'Welcome to the Hall of Fame." — THE CREW'];
+    const quoteLines = [
+      '"Two bells. Everybody’s home. That third',
+      'one? Mina says it’s for you." — SHELL'
+    ];
 
     const qH = 24;
     this.fillRect(rx, ry, rW, qH, this.c.bgSecondary);
@@ -392,16 +392,16 @@ class CertificateGenerator {
         color: this.c.purple,
         imgKey: null,
         initial: 'Z',
-        description: 'The enigmatic leader of the Resistance. ZERO recruited you and designed the VIM Protocol. Identity unknown. Communicates only through encrypted transmissions.',
+        description: "The dispatcher who recruited you. Zero keeps the radio network open and puts the choice of a route in your hands.",
         traits: 'Strategic · Cryptic · Visionary',
       },
       {
         name: 'BYTE',
-        title: 'THE MACHINE',
+        title: 'THE ENGINEER',
         color: this.c.cyan,
         imgKey: 'robot_happy',
         initial: 'B',
-        description: 'A rogue AI who defected from NEXUS. Provides tactical analysis, probability calculations, and system access. Loyal to logic — and those who earn its trust through skill.',
+        description: "Byte wrote a program to find lost children. When NEXUS turned it on every passenger, she found a way to make a train appear where none existed.",
         traits: 'Analytical · Precise · Loyal',
       },
       {
@@ -410,16 +410,16 @@ class CertificateGenerator {
         color: this.c.pink,
         imgKey: 'ninja',
         initial: 'B',
-        description: 'A veteran cyber-ninja who operates in darkness. BLADE believes in instincts over algorithms. Expert in infiltration. Left NEXUS after discovering their true agenda.',
-        traits: 'Intuitive · Swift · Ruthless',
+        description: "A masked courier who left NEXUS three years ago. His old badge kept moving through the system. He knows the way out under the clock.",
+        traits: 'Watchful · Swift · Loyal',
       },
       {
         name: 'SHELL',
-        title: 'THE VETERAN',
+        title: 'THE STATIONMASTER',
         color: this.c.green,
         imgKey: 'shell',
         initial: 'S',
-        description: 'A legendary hacker from the early days of the Resistance. SHELL has seen every NEXUS trick in the book. Gruff but invaluable — when Shell speaks, operatives listen.',
+        description: "A former railway operator. Shell knows every switch on the line, and what it means when the bell at the shelter rings twice.",
         traits: 'Experienced · Direct · Reliable',
       },
     ];
@@ -511,10 +511,10 @@ class CertificateGenerator {
     this.doc.text('OPERATION BLACKOUT — STORY ARCS', this.W / 2, barY + 6, { align: 'center' });
 
     const arcLines = [
-      'ACT 1 (Missions 1–5): First Contact  ·  Basic movement & infiltration',
-      'ACT 2 (Missions 6–12): Deep Cover  ·  Deletion, insert, change, yank — and growing tensions between BYTE and BLADE',
-      'ACT 3 (Missions 13–17): The Divergence  ·  Choose Neural Network or Shadow Protocol  ·  Advanced text objects & operations',
-      'ACT 4 (Missions 18–20): Final Strike  ·  Join, indent, bracket matching — NEXUS eliminated',
+      'ACT 1 (Missions 1–5)    Last train     ·  Open the radio channel and trace a warning with Vim motions.',
+      'ACT 2 (Missions 6–12)   Double fare    ·  Edit the orders and copy the evidence of a second train.',
+      'ACT 3 (Missions 13–17)  One channel    ·  Choose your route and protect the shelter directory with text objects.',
+      'ACT 4 (Missions 18–20)  Lights stay on ·  Match the braces, stop the tracker and listen for the bell.',
     ];
     this.doc.setFont('courier', 'normal');
     this.doc.setFontSize(5.5);
@@ -543,26 +543,13 @@ class CertificateGenerator {
     }
 
     try {
-      // Load images
-      const imageMap = {
-        robot_happy: 'images/robot_happy.jpeg',
-        ninja:       'images/ninja.jpeg',
-        shell:       'images/shell2.jpeg',
+      // Use the same panel art as the story, including the chosen route.
+      const images = {
+        robot_happy: ['byte', 3], ninja: ['blade', 0], shell: ['shell', 0],
+        route: ['routes', this.storyPath === 'ninja' ? 1 : 0], ending: ['mina', 3],
       };
-      if (this.storyPath === 'robot') {
-        imageMap.ending = 'images/robot_defeats_ninja.jpeg';
-      } else if (this.storyPath === 'ninja') {
-        imageMap.ending = 'images/ninja_defeats_robot.jpeg';
-      } else {
-        imageMap.ending = 'images/ninja_robot_fight_begins.jpeg';
-      }
-      // Also try .jpg if .jpeg fails
-      for (const [key, src] of Object.entries(imageMap)) {
-        let data = await this.loadImage(src);
-        if (!data) {
-          data = await this.loadImage(src.replace('.jpeg', '.jpg'));
-        }
-        if (data) this.images[key] = data;
+      for (const [key, [sheet, tile]] of Object.entries(images)) {
+        this.images[key] = await this.loadImage('images/debrief/' + sheet + '.webp', tile);
       }
 
       this.doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });

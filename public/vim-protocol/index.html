@@ -34,18 +34,18 @@
 
       <div class="menu-characters">
         <div class="menu-character robot">
-          <img src="images/robot_happy.jpg" alt="BYTE the Robot">
+          <div class="cover-face" data-face="byte" role="img" aria-label="Byte the robot"></div>
           <div class="char-name">BYTE</div>
         </div>
         <div class="menu-character ninja">
-          <img src="images/ninja.jpg" alt="BLADE the Ninja">
+          <div class="cover-face" data-face="blade" role="img" aria-label="Blade the ninja"></div>
           <div class="char-name">BLADE</div>
         </div>
       </div>
 
       <div class="menu-tagline">
-        <p>Master the ancient art of VIM.</p>
-        <p>Choose your ally. Shape your destiny.</p>
+        <p>The last train home. Seventeen passengers.</p>
+        <p>Learn Vim. Keep their addresses off the grid.</p>
       </div>
 
       <div class="menu-buttons">
@@ -60,7 +60,7 @@
           <span class="btn-icon">≡</span> LEVEL SELECT
         </button>
         <button id="menu-preview" class="menu-btn">
-          <span class="btn-icon">♫</span> WATCH PREVIEW
+          <span class="btn-icon">♫</span> <span id="story-label">WATCH PROLOGUE</span>
         </button>
         <button id="menu-certificate" class="menu-btn hidden" style="border-color: #9d4edd; color: #9d4edd;">
           <span class="btn-icon">⬇</span> DOWNLOAD CERTIFICATE
@@ -93,6 +93,7 @@
       </div>
       <div class="ink-cut" aria-hidden="true"></div>
     </div>
+    <span class="scene-score"></span>
     <span class="scene-error" role="status"></span>
     <progress value="0" max="1" aria-label="Scene progress"></progress>
     <div class="scene-controls">

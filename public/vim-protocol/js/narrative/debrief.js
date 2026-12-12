@@ -105,14 +105,29 @@ const Debrief = (() => {
     if (expression) drawMouth(ctx, id, pose, expression);
   }
 
+  const inserts = {
+    mina: "Mina and her mother wait at the ticket gate.",
+    scanner: "The red eye of the gate scans Mina’s ticket.",
+    bell: "A brass bell waits on the counter at the shelter.",
+    home: "Mina and her mother ring the shelter bell.",
+    ghost: "Byte sends a ghost train toward the harbor.",
+    stairs: "Blade leads the families down the steps under the clock.",
+    passes: "Two identical tickets carry the same mark.",
+    partners: "Blade and Byte watch the train together.",
+  };
+
   function resolvedLines(scene, path) {
     return scene.beats.map(([actor, pose, caption], i) => {
       const speaker =
         actor === "ally" ? (path === "ninja" ? "blade" : "byte") : actor;
       const clip = scene.id + "-" + i + "-" + speaker;
       const [effect, hit] = scene.panels[i];
+      const alternate = path === "ninja" && scene.ninja?.[i];
+      let insert = scene.inserts?.[i];
+      if (insert === "route") insert = path === "ninja" ? "stairs" : "ghost";
       return {
-        speaker, pose, caption, clip, effect, hit,
+        speaker, pose, caption: alternate ? alternate[0] : caption,
+        clip, effect, hit, insert, cuts: scene.cuts?.[i],
         keysAt: scene.keysAt?.[i],
         ...MOUTH_CUES[clip],
       };
@@ -121,7 +136,7 @@ const Debrief = (() => {
 
   // Preserve case in the lettering. Casing is part of the command.
   function letterSpeech(node, text) {
-    const keys = /\b(gg|dd|dw|daw|cw|cc|yy|[hjklwbetfFrxoicpvVGJu]|(?<=capital )A|Control R|Escape)\b/g;
+    const keys = /\b(gg|dd|dw|daw|ciw|cw|cc|yy|[hjklwbetfFrxoicpvVGJuS]|(?<=capital )A|Control R|Escape)\b/g;
     node.replaceChildren();
     for (const [i, part] of text.split(keys).entries()) {
       if (i % 2) {
@@ -201,8 +216,10 @@ const Debrief = (() => {
     panel.dataset.frame = index;
     const code = panel.querySelector("pre");
     code.replaceChildren();
-    frame.lines.forEach((line, row) => {
-      if (row) code.append("\n");
+    const firstRow = Math.max(0, Math.min(frame.row - 2, frame.lines.length - 6));
+    frame.lines.slice(firstRow, firstRow + 6).forEach((line, offset) => {
+      const row = firstRow + offset;
+      if (offset) code.append("\n");
       const sel = frame.selection;
       const text = line.padEnd(
         Math.max(1, row === frame.row ? frame.col + 1 : 0),
@@ -229,7 +246,7 @@ const Debrief = (() => {
     });
     panel.querySelector("kbd").textContent = frame.label || "·";
     panel.querySelector("small").textContent = frame.mode;
-    panel.dataset.rows = frame.lines.length;
+    panel.dataset.rows = Math.min(6, frame.lines.length);
   }
 
   class Player {
@@ -287,7 +304,17 @@ const Debrief = (() => {
       });
     }
 
-    play(level, path, done) {
+    // Only completed chapters belong in the recap. Escape exits the entire
+    // screening, while a natural ending advances to the next unlocked scene.
+    playStory(count, path) {
+      let next = 0;
+      const advance = (finished) => {
+        if (finished && next < count) this.play(next++, path, advance);
+      };
+      this.play("prologue", path, advance);
+    }
+
+    play(level, path, done, stats = null) {
       const scene = INTERLUDES[level];
       this.done = done;
       this.scene = scene;
@@ -297,11 +324,17 @@ const Debrief = (() => {
       this.duration = this.lines.reduce((t, line) => t + line.duration, 0);
       this.dialog.dataset.location = scene.location;
       this.dialog.dataset.scene = scene.id;
-      this.dialog.querySelector(".scene-title").textContent = scene.title;
+      const intro = level === "prologue";
+      this.dialog.querySelector(".scene-title").textContent =
+        path === "ninja" && scene.ninjaTitle ? scene.ninjaTitle : scene.title;
       this.dialog.querySelector(".scene-level").textContent =
-        "Debrief " + scene.id + " / " + INTERLUDES.length;
-      const next = LEVELS[level + 1];
-      this.dialog.querySelector(".scene-next").textContent = next
+        intro ? "Operation Blackout" : "Chapter " + scene.id + " / " + INTERLUDES.length;
+      this.dialog.querySelector(".scene-score").textContent = stats
+        ? `Mission ${scene.id} clear · ${stats.commands} commands · ${stats.time}s · ${stats.efficiency}% efficiency`
+        : "";
+      const next = LEVELS[intro ? 0 : level + 1];
+      this.dialog.querySelector(".scene-next").textContent = level === 11 && !path
+        ? "Next  /  Choose your route" : next
         ? "Next  /  " + next.title.replace("OPERATION: ", "")
         : "Finale  /  Operation Blackout";
       const cast = [...new Set(this.lines.map((l) => l.speaker))];
@@ -318,20 +351,27 @@ const Debrief = (() => {
       this.line(0, true);
     }
 
+    showPanel(caption, insert) {
+      letterSpeech(this.dialog.querySelector(".speech"), caption);
+      this.screen.dataset.insert = insert || "";
+      this.screen.setAttribute("aria-label", inserts[insert] || "Vim demonstration");
+    }
+
     line(index, turnPage = false) {
       if (!this.dialog.open) return;
       if (index >= this.lines.length) {
-        this.close();
+        this.close(true);
         return;
       }
       this.stopLine();
       this.index = index;
       this.current = this.lines[index];
+      this.cut = null;
+      if (!this.current.cuts) this.showPanel(this.current.caption, this.current.insert);
       this.opening = turnPage && !this.reduced.matches;
       this.before = this.lines
         .slice(0, index)
         .reduce((t, line) => t + line.duration, 0);
-      letterSpeech(this.dialog.querySelector(".speech"), this.current.caption);
       this.stage.dataset.pose = this.current.pose;
       const speaker = this.current.speaker;
       this.dialog.querySelector(".speaking").textContent =
@@ -433,6 +473,13 @@ const Debrief = (() => {
     paint() {
       const t = Math.max(0, this.elapsed),
         current = this.current;
+      if (current.cuts) {
+        const cut = current.cuts.findLast(([start]) => t >= start);
+        if (cut !== this.cut) {
+          this.showPanel(cut[1], cut[2]);
+          this.cut = cut;
+        }
+      }
       const shape = shapeAt(current.cues, t);
       const progress = Math.min(1, (this.before + t) / this.duration);
       const quiet = this.reduced.matches;
@@ -483,7 +530,7 @@ const Debrief = (() => {
       }
     }
 
-    close() {
+    close(finished = false) {
       if (!this.dialog.open) return;
       this.stopLine();
       this.audio.removeAttribute("src");
@@ -491,9 +538,9 @@ const Debrief = (() => {
       this.dialog.close();
       const done = this.done;
       this.done = null;
-      done?.();
+      done?.(finished);
     }
   }
-  return { Player, resolvedLines, shapeAt, framesOf, panelsAt, pageTurn };
+  return { Player, resolvedLines, shapeAt, framesOf, panelsAt, pageTurn, inserts };
 })();
 if (typeof module !== "undefined") module.exports = Debrief;

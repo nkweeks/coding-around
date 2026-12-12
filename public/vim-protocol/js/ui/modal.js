@@ -81,31 +81,17 @@ class Modal {
     this.title.textContent = level.title;
     this.title.style.color = character ? character.color : '#9d4edd';
 
-    // Build character header if available
     const charHeader = character ? `
-      <div class="modal-character-header" style="border-color: ${character.color}">
-        <div class="modal-char-avatar" style="color: ${character.color}">
-          ${character.avatar.join('<br>')}
-        </div>
-        <div class="modal-char-info">
-          <div class="modal-char-name" style="color: ${character.color}">${character.name}</div>
-          <div class="modal-char-title">${character.title}</div>
-        </div>
-      </div>
-    ` : '';
-
-    // Build story image if present
-    const storyImage = resolvedStory?.image ? `
-      <div class="story-image">
-        <img src="${resolvedStory.image}" alt="Mission briefing">
-      </div>
-    ` : '';
+      <div class="dispatch" style="--station: ${character.color}">
+        <span class="dispatch-face" data-face="${teachingChar}" aria-hidden="true"></span>
+        <div><small>MISSION ${String(level.id + 1).padStart(2,'0')} / 20</small>
+        <strong>${character.name}</strong></div>
+      </div>` : '';
 
     const briefingText = resolvedStory?.briefing || 'Complete the objectives to proceed.';
     const contextText = resolvedStory?.context || '';
 
     this.body.innerHTML = `
-      ${storyImage}
       ${charHeader}
       <div class="mission-story">
         <p>${briefingText}</p>
@@ -166,59 +152,9 @@ class Modal {
     `;
   }
 
-  // Show level complete with stats (character reactions come via postDialog typewriter)
-  showLevelComplete(level, stats, story, onNext) {
-    const resolvedStory = story || level.story;
-
-    this.title.textContent = 'MISSION COMPLETE';
-    this.title.style.color = '#39ff14';
-
-    const completionMessage = resolvedStory?.completion || 'Excellent work, operative.';
-
-    // Build completion image if present (final level endings)
-    const completionImage = resolvedStory?.completionImage ? `
-      <div class="story-image completion-image">
-        <img src="${resolvedStory.completionImage}" alt="Mission complete">
-      </div>
-    ` : '';
-
-    this.body.innerHTML = `
-      <div class="level-complete">
-        <h2 class="success-text">SUCCESS</h2>
-        <div class="level-complete-message">
-          ${completionMessage}
-        </div>
-        ${completionImage}
-        <div class="level-stats">
-          <div class="level-stat">
-            <div class="level-stat-label">Time</div>
-            <div class="level-stat-value">${stats.time}s</div>
-          </div>
-          <div class="level-stat">
-            <div class="level-stat-label">Commands</div>
-            <div class="level-stat-value">${stats.commands}</div>
-          </div>
-          <div class="level-stat">
-            <div class="level-stat-label">Efficiency</div>
-            <div class="level-stat-value">${stats.efficiency}%</div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const buttonText = 'WATCH DEBRIEF [Enter]';
-    this.button.textContent = buttonText;
-    this.button.style.borderColor = '#39ff14';
-    this.button.style.color = '#39ff14';
-    this.button.style.display = '';
-    this.onButtonClick = onNext;
-
-    this.show();
-  }
-
-  // Show story path choice modal - player chooses between Robot and Ninja
+  // Both plans protect the passengers. The choice determines the rest of the story.
   showStoryChoice(onChoose) {
-    this.title.textContent = 'CRITICAL DECISION';
+    this.title.textContent = 'ONE OPEN CHANNEL';
     this.title.style.color = '#ff6b6b';
 
     this.onButtonClick = null;
@@ -229,49 +165,28 @@ class Modal {
     this.body.innerHTML = `
       <div class="story-choice">
         <div class="choice-intro">
-          <p class="choice-alert">INCOMING TRANSMISSION FROM ZERO:</p>
-          <p class="choice-message">
-            "We've intercepted conflicting intel. One of our operatives is secretly working for NEXUS.
-            Both BYTE and BLADE have presented evidence against each other.
-            You must decide who to trust. This choice will determine everything."
-          </p>
+          <p class="choice-alert">ZERO · DISPATCH</p>
+          <p class="choice-message">NEXUS knows the shelter address. We have enough signal for one team. Who gets the radio?</p>
         </div>
-
         <div class="choice-options">
           <button type="button" class="choice-card" data-choice="robot">
-            <div class="choice-image">
-              <img src="images/robot_happy.jpg" alt="BYTE the Robot">
-            </div>
+            <div class="story-frame" data-insert="ghost" aria-hidden="true"></div>
             <div class="choice-info">
-              <div class="choice-name" style="color: #00d4ff;">TRUST BYTE</div>
-              <div class="choice-title">The AI Construct</div>
-              <div class="choice-desc">
-                "My analysis is clear. BLADE has been transmitting encrypted data to NEXUS servers.
-                I have the logs. Trust my calculations."
-              </div>
+              <div class="choice-name" style="color: #36edea;">BYTE</div>
+              <div class="choice-title">The ghost train</div>
+              <div class="choice-desc">Send the prediction toward the harbor. Keep the real train moving.</div>
             </div>
           </button>
-
-          <div class="choice-vs">VS</div>
-
           <button type="button" class="choice-card" data-choice="ninja">
-            <div class="choice-image">
-              <img src="images/ninja.jpg" alt="BLADE the Ninja">
-            </div>
+            <div class="story-frame" data-insert="stairs" aria-hidden="true"></div>
             <div class="choice-info">
-              <div class="choice-name" style="color: #ff1493;">TRUST BLADE</div>
-              <div class="choice-title">The Shadow Operative</div>
-              <div class="choice-desc">
-                "The robot's code has been compromised. I found NEXUS subroutines buried in its neural network.
-                I've seen this before. Trust your instincts."
-              </div>
+              <div class="choice-name" style="color: #ff80bc;">BLADE</div>
+              <div class="choice-title">Under the clock</div>
+              <div class="choice-desc">Leave the train. Open the forgotten stairwell and guide everyone out on foot.</div>
             </div>
           </button>
         </div>
-
-        <div class="choice-warning">
-          This choice cannot be undone. Choose wisely.
-        </div>
+        <div class="choice-warning">Your route stays with this save. Both routes teach the same Vim commands.</div>
       </div>
     `;
 
@@ -320,10 +235,10 @@ class Modal {
 
     // Group levels by act
     const acts = [
-      { name: 'ACT 1: INITIATION', levels: levels.slice(0, 5) },
-      { name: 'ACT 2: INFILTRATION', levels: levels.slice(5, 12) },
-      { name: 'ACT 3: ESCALATION', levels: levels.slice(12, 17) },
-      { name: 'ACT 4: BLACKOUT', levels: levels.slice(17, 20) }
+      { name: 'ACT 1 · LAST TRAIN', levels: levels.slice(0, 5) },
+      { name: 'ACT 2 · DOUBLE FARE', levels: levels.slice(5, 12) },
+      { name: 'ACT 3 · ONE CHANNEL', levels: levels.slice(12, 17) },
+      { name: 'ACT 4 · LIGHTS STAY ON', levels: levels.slice(17, 20) }
     ];
 
     // Determine highest unlocked level (completed + 1, or 0)
@@ -374,7 +289,7 @@ class Modal {
               ${level.commandsFocus.length > 4 ? `<span class="cmd-more">+${level.commandsFocus.length - 4}</span>` : ''}
             </div>
           </button>
-          ${isCompleted ? `<button type="button" class="replay-debrief" data-replay="${level.id}" aria-label="Replay debrief ${level.id+1}">Replay debrief</button>` : ''}
+          ${isCompleted ? `<button type="button" class="replay-debrief" data-replay="${level.id}" aria-label="Replay chapter ${level.id+1}">Replay chapter</button>` : ''}
           </div>
         `;
       });

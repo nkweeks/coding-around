@@ -74,7 +74,10 @@ class Game {
       if (!this.playing || this.vim.isModalOpen()) return;
       this.loadLevel(this.stateManager.getState().currentLevel, true);
     });
-    document.getElementById('menu-preview').onclick = () => this.debrief.play(0, null);
+    document.getElementById('menu-preview').onclick = () => {
+      const save = this.storage.load();
+      this.debrief.playStory(save?.levelsCompleted.length || 0, save?.storyPath);
+    };
     document.addEventListener('visibilitychange', () => this.updateClock());
     document.addEventListener('skillLogChange', () => this.updateClock());
     document.addEventListener('drawerChange', () => this.updateClock());
@@ -105,10 +108,7 @@ class Game {
     const objective = level.objectives.find(obj => obj.id === objId);
     if (objective && objective.onComplete) {
       const { character, line } = objective.onComplete;
-      const path = storyManager.getStoryPath();
-      const hostile = path === 'robot' ? 'blade' : 'byte';
-      const speaker = level.id > this.CHOICE_AFTER_LEVEL && path && character === hostile ? 'zero' : character;
-      storyManager.showReaction(speaker, line, 3000);
+      storyManager.showReaction(character, line, 3000);
     }
   }
 
@@ -147,6 +147,9 @@ class Game {
     const hasProgress = saveData && saveData.levelsCompleted && saveData.levelsCompleted.length > 0;
     const gameComplete = saveData && saveData.gameComplete;
 
+    document.getElementById('story-label').textContent = hasProgress
+      ? (gameComplete ? 'WATCH FULL STORY' : 'STORY SO FAR')
+      : 'WATCH PROLOGUE';
     continueBtn.classList.toggle('hidden', !hasProgress);
     if (hasProgress) {
       this.stateManager.setState({
@@ -179,7 +182,7 @@ class Game {
       storyManager.setStoryPath(null);
       this.stateManager.setState({ levelsCompleted: [] });
       this.hideMainMenu();
-      this.loadLevel(0);
+      this.debrief.play("prologue", null, () => this.loadLevel(0));
     };
     newGameBtn.onclick = () => {
       if (!hasProgress) return startFresh();
@@ -200,7 +203,7 @@ class Game {
       this.hideMainMenu();
       if (saveData.pendingDebrief != null) {
         this.debrief.play(saveData.pendingDebrief, saveData.storyPath, () =>
-          this.finishTransition(saveData.pendingDebrief));
+          this.finishTransition(saveData.pendingDebrief), saveData.pendingStats);
       } else if (saveData.gameComplete) {
         this.showGameComplete(false);
       } else {
@@ -232,8 +235,8 @@ class Game {
   // Show certificate download modal (accessible from main menu)
   showCertificateDownload(storyPath, savedName) {
     const path = storyPath || null;
-    const pathLabel = path === 'robot' ? 'Neural Network Path'
-                    : path === 'ninja' ? 'Shadow Protocol Path'
+    const pathLabel = path === 'robot' ? 'The ghost train'
+                    : path === 'ninja' ? 'Under the clock'
                     : 'Operation Blackout';
 
     this.modal.showCustom(
@@ -395,14 +398,11 @@ class Game {
     this._handlingLevelComplete = false;
     if (!this.levelManager.loadLevel(levelNum)) return;
     const level = this.levelManager.getCurrentLevel();
-    const story = this.getResolvedStory(level);
     this.telemetry.recordLevelStart(level.id);
     this.hud.updateLevel(level);
     this.skillLog.update(Math.max(level.id, ...this.stateManager.getState().levelsCompleted));
     if (retry) { this.focusVim(); return; }
-    if (story?.preDialog?.length) {
-      storyManager.showDialogue(story.preDialog, () => this.showMissionBriefing(level));
-    } else this.showMissionBriefing(level);
+    this.showMissionBriefing(level);
   }
 
   // Show mission briefing modal
@@ -435,60 +435,25 @@ class Game {
     };
     this.stateManager.completeLevel();
     this.telemetry.recordLevelComplete(level.id);
-    this.saveGame({pendingDebrief: level.id});
-    this.modal.showLevelComplete(level, stats, this.getResolvedStory(level), () => {
-      this.debrief.play(level.id, storyManager.getStoryPath(), () => this.finishTransition(level.id));
-    });
+    this.saveGame({ pendingDebrief: level.id, pendingStats: stats });
+    storyManager.hideReaction();
+    this.debrief.play(level.id, storyManager.getStoryPath(),
+      () => this.finishTransition(level.id), stats);
   }
 
   finishTransition(id) {
     this._handlingLevelComplete = false;
     this.saveGame({ pendingDebrief: null });
-    const story = this.getResolvedStory(LEVELS[id]);
-    const proceed = () => {
-      if (id === LEVELS.length - 1) this.showGameComplete();
-      else this.loadLevel(id+1);
-    };
-    if (story?.postDialog?.length) storyManager.showDialogue(story.postDialog, proceed);
-    else proceed();
+    if (id === LEVELS.length - 1) this.showGameComplete();
+    else this.loadLevel(id + 1);
   }
 
-  // Show the story path choice (Robot vs Ninja)
   showStoryChoice(nextLevel) {
     this.vim.blur();
-
     this.modal.showStoryChoice((choice) => {
       storyManager.setStoryPath(choice);
       this.saveGame();
-
-      // Show confirmation dialogue based on choice
-      const confirmDialogue = choice === 'robot'
-        ? [
-            { character: 'byte', lines: [
-              "Thank you for trusting me. My analysis was correct.",
-              "BLADE has been feeding NEXUS our coordinates. I have proof.",
-              "Together, we will stop the traitor and complete the mission."
-            ], image: 'images/robot_happy.jpg' },
-            { character: 'zero', lines: [
-              "The choice is made. BLADE is now our primary target.",
-              "Stay alert. A cornered ninja is the most dangerous kind."
-            ]}
-          ]
-        : [
-            { character: 'blade', lines: [
-              "You chose wisely. The machine cannot be trusted.",
-              "I found NEXUS code woven into BYTE's core processes.",
-              "We must shut it down before it compromises everything."
-            ], image: 'images/ninja.jpg' },
-            { character: 'zero', lines: [
-              "So be it. BYTE is compromised. We treat it as hostile.",
-              "Be careful. A corrupted AI has access to all our systems."
-            ]}
-          ];
-
-      storyManager.showDialogue(confirmDialogue, () => {
-        this.loadLevel(nextLevel);
-      });
+      this.loadLevel(nextLevel);
     });
   }
 
@@ -501,58 +466,22 @@ class Game {
     if (firstVisit) this.telemetry.recordGameComplete();
     this.saveGame({ gameComplete: true });
 
-    let endingImage = '';
-    let endingMessage = '';
-    let endingQuote = '';
-
-    if (path === 'robot') {
-      endingImage = '<div class="story-image ending-image"><img src="images/robot_defeats_ninja.jpg" alt="BYTE triumphs"></div>';
-      endingMessage = `
-        <p>BYTE's loyalty proved true. With the ninja traitor defeated,
-        NEXUS surveillance is permanently disabled.</p>
-        <p>BLADE's betrayal is exposed, and the shadow operative vanishes into the dark web.</p>
-        <p style="margin-top: 20px; color: #00d4ff;">BYTE stands as the crew's most trusted ally.</p>
-      `;
-      endingQuote = `
-        <div class="celebration-quote" style="border-color: #00d4ff; margin-top: 20px;">
-          <span class="quote-char" style="color: #00d4ff;">BYTE:</span>
-          <span class="quote-text">"Probability of mission success was always high with you on the team. Final calculation: we won."</span>
-        </div>
-      `;
-    } else if (path === 'ninja') {
-      endingImage = '<div class="story-image ending-image"><img src="images/ninja_defeats_robot.jpg" alt="BLADE triumphs"></div>';
-      endingMessage = `
-        <p>BLADE's instincts were right. The corrupted AI is destroyed,
-        and NEXUS loses its most dangerous weapon.</p>
-        <p>BYTE's circuits are wiped clean, its NEXUS programming erased forever.</p>
-        <p style="margin-top: 20px; color: #ff1493;">BLADE bows in respect. The shadow has won.</p>
-      `;
-      endingQuote = `
-        <div class="celebration-quote" style="border-color: #ff1493; margin-top: 20px;">
-          <span class="quote-char" style="color: #ff1493;">BLADE:</span>
-          <span class="quote-text">"The mission is complete. No traces. No loose ends. You fought well."</span>
-        </div>
-      `;
-    } else {
-      endingMessage = `
-        <p>You have completed Operation Blackout.</p>
-        <p>NEXUS surveillance network is permanently disabled.</p>
-        <p>Millions of citizens now have their privacy restored.</p>
-        <p style="margin-top: 20px; color: #9d4edd;">You are now a legend among hackers.</p>
-      `;
-      endingQuote = `
-        <div class="celebration-quote" style="border-color: #9d4edd; margin-top: 20px;">
-          <span class="quote-char" style="color: #9d4edd;">THE CREW:</span>
-          <span class="quote-text">"Welcome to the hall of fame, Agent. Until next time..."</span>
-        </div>
-      `;
-    }
+    const route = path === 'ninja'
+      ? 'You opened the gate under the clock. Blade led all seventeen passengers down the old stairs.'
+      : 'You sent a ghost train to the harbor. Byte kept the real passengers off the map.';
+    const endingImage = '<div class="story-frame" data-insert="home" role="img" aria-label="Mina rings the brass bell beside her mother"></div>';
+    const endingMessage = `<p>${route}</p>
+      <p>At midnight the city lights stayed on. The passenger list was empty.</p>`;
+    const endingQuote = `<div class="celebration-quote">
+      <span class="quote-char">SHELL</span>
+      <span class="quote-text">“That third one? Mina says it’s for you.”</span>
+    </div>`;
 
     this.modal.showCustom(
       'OPERATION BLACKOUT: COMPLETE',
       `
         <div class="level-complete">
-          <h2 class="success-text">CONGRATULATIONS, AGENT</h2>
+          <h2 class="success-text">ALL SEVENTEEN HOME</h2>
           ${endingImage}
           <div class="level-complete-message">
             ${endingMessage}

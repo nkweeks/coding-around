@@ -1037,6 +1037,10 @@
     this.mode = MODE.NORMAL;
     this.visual = null;
     if (wasVline) {
+      // A linewise Visual yank returns to column zero unless the active
+      // end was already on a row above the anchor. Normal yy keeps its column.
+      if (op === "y" && (vr.lo === vr.hi || this.row !== vr.lo))
+        this.col = 0;
       this.operateLinewise(op === "x" ? "d" : op, vr.lo, vr.hi);
     } else {
       const includesBreak = vr.end.col > this.line(vr.end.row).length && vr.end.row < this.lastRow();

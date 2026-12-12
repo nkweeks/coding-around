@@ -445,3 +445,74 @@ body:has(#skill-log-panel:not(.hidden)) .mobile-vim-controls { display: none; }
   #debrief { width: min(96vw, 138dvh); }
   .scene-controls { padding: .36em; }
 }
+
+/* The Last Train Home. Cutaways and the route cards share two four-panel sheets. */
+[data-insert="mina"]     { --sheet: url('../images/debrief/mina.webp'); --crop: 0% 0%; }
+[data-insert="scanner"]  { --sheet: url('../images/debrief/mina.webp'); --crop: 100% 0%; }
+[data-insert="bell"]     { --sheet: url('../images/debrief/mina.webp'); --crop: 0% 100%; }
+[data-insert="home"]     { --sheet: url('../images/debrief/mina.webp'); --crop: 100% 100%; }
+[data-insert="ghost"]    { --sheet: url('../images/debrief/routes.webp'); --crop: 0% 0%; }
+[data-insert="stairs"]   { --sheet: url('../images/debrief/routes.webp'); --crop: 100% 0%; }
+[data-insert="passes"]   { --sheet: url('../images/debrief/routes.webp'); --crop: 0% 100%; }
+[data-insert="partners"] { --sheet: url('../images/debrief/routes.webp'); --crop: 100% 100%; }
+.lesson-screen[data-insert]:not([data-insert=""]) { overflow: hidden; }
+.lesson-screen[data-insert]:not([data-insert=""]) > * { display: none; }
+.lesson-screen[data-insert]:not([data-insert=""])::before,
+.story-frame {
+  aspect-ratio: 3/2;
+  background: var(--sheet) var(--crop) / 200% 200% no-repeat;
+}
+.lesson-screen[data-insert]:not([data-insert=""])::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  transform: translateY(-50%) scale(calc(1.01 + .04 * var(--impact)));
+}
+.scene-score:not(:empty) {
+  display: block;
+  padding: .32em 0;
+  color: var(--paper);
+  font-weight: 700;
+  font-size: clamp(9px,1.14cqw,14px);
+  text-align: center;
+}
+#debrief:has(.scene-score:not(:empty)) .scene-controls { padding-block: .5em; }
+[data-face="byte"] { background-image: url('../images/debrief/byte.webp'); }
+[data-face="blade"] { background-image: url('../images/debrief/blade.webp'); }
+[data-face="shell"] { background-image: url('../images/debrief/shell.webp'); }
+.cover-face, .dispatch-face {
+  display: block;
+  background-size: 200% 200%;
+  aspect-ratio: 1;
+  border: 3px solid #fff6de;
+  box-shadow: 5px 5px 0 #110624;
+}
+.cover-face { width: min(100%, 17dvh); margin: auto; transform: rotate(-4deg); }
+.ninja .cover-face { transform: rotate(4deg); }
+.dispatch { display: flex; align-items: center; gap: 1.1rem; margin-block: 0 1rem; text-align: left; }
+.dispatch small { font-size: .74rem; color: #e0d3ed; }
+.dispatch strong { display: block; font: 30px/1.2 Bangers, sans-serif; color: var(--station); letter-spacing: .04em; }
+.dispatch-face { flex: 0 0 62px; transform: rotate(-3deg); }
+.story-frame { display: block; width: 100%; border: 3px solid #fff8e6; margin: 0 auto 1rem; }
+.ending-image, .level-complete .story-frame { max-width: min(390px,42vh); }
+.story-choice .choice-card { padding: .68rem; align-self: stretch; }
+.story-choice .choice-title { color: #ffe13d; font: 24px/1.2 Bangers, sans-serif; }
+.story-choice .choice-desc { font-size: 14px; font-style: normal; }
+.story-choice .choice-warning { color: #d8c3f9; text-transform: none; font: 12px/1.5 'JetBrains Mono', monospace; }
+@media (max-width: 720px) {
+  .story-choice .choice-card { display: flex; gap: .7rem; align-items: center; }
+  .choice-card .story-frame { width: 36%; margin: 0; }
+  .story-choice .choice-info { text-align: left; }
+  .story-choice .choice-title { font-size: 18px; margin-block: 0 4px; }
+  .story-choice .choice-desc { font-size: 12px; line-height: 1.35; }
+  .story-choice .choice-options { margin: 10px 0; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  #debrief:has(.scene-score:not(:empty)) { width: min(96vw, 130dvh); }
+}
+.main-menu { background-color: #100821; }
+@media (max-width: 720px) {
+  .choice-card .story-frame { flex: 0 0 34%; }
+}
