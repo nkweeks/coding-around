@@ -141,6 +141,42 @@ const Debrief = (() => {
     return result;
   }
 
+  // The page turn occupies negative time before line one. All other times
+  // are relative to the current voice recording, including after a seek.
+  const pageTurn = 0.96;
+
+  function slide(t, start, land, bounce = 0.035) {
+    if (t <= start) return 1;
+    if (t < land) {
+      const p = (t - start) / (land - start);
+      return 1 - p * (2 - p);
+    }
+    if (!bounce || t === land || t >= land + 0.16) return 0;
+    const settle = (t - land) / 0.16;
+    return -bounce * Math.sin(Math.PI * settle) * (1 - settle);
+  }
+
+  function panelsAt(t, openingLine, hit, firstKey, quiet) {
+    if (quiet) {
+      return { cover: 0, title: 0, hero: 0, balloon: 0, editor: 0, reaction: 0, kick: 0 };
+    }
+    const landing = openingLine ? 0.085 : 0.17;
+    // The first example can begin as early as 170 ms into a reply. Give
+    // the editor priority on fast lines and let it linger on slower ones.
+    const editorEnd = Math.min(0.51, firstKey - 0.025);
+    const reactionEnd = Math.min(hit, openingLine ? 1.42 : 1.15);
+    const kick = Math.max(0, 1 - Math.abs(t - landing) / 0.14);
+    return {
+      cover: slide(t, -0.39, -0.08, 0),
+      title: slide(t, -0.93, -0.756, 0.13),
+      hero: slide(t, openingLine ? -0.37 : -0.025, landing),
+      balloon: slide(t, 0.065, 0.285, 0.17),
+      editor: slide(t, Math.max(0, editorEnd - 0.3), editorEnd, 0),
+      reaction: slide(t, reactionEnd - 0.28, reactionEnd, 0.025),
+      kick: kick * kick,
+    };
+  }
+
   function framesOf(scene) {
     const vim = new VimEngine(scene.demo);
     if (scene.start) vim.load(scene.demo, scene.start);
@@ -215,7 +251,7 @@ const Debrief = (() => {
         if (action === "skip") this.close();
         if (action === "pause") this.toggle();
         if (action === "sound") this.sound();
-        if (action === "replay") this.line(0);
+        if (action === "replay") this.line(0, true);
         if (action === "next") this.line(this.index + 1);
       });
       this.dialog.addEventListener("keydown", (event) => {
@@ -279,10 +315,10 @@ const Debrief = (() => {
       this.dialog.showModal();
       this.dialog.scrollTop = 0;
       this.dialog.focus({ preventScroll: true });
-      this.line(0);
+      this.line(0, true);
     }
 
-    line(index) {
+    line(index, turnPage = false) {
       if (!this.dialog.open) return;
       if (index >= this.lines.length) {
         this.close();
@@ -291,6 +327,7 @@ const Debrief = (() => {
       this.stopLine();
       this.index = index;
       this.current = this.lines[index];
+      this.opening = turnPage && !this.reduced.matches;
       this.before = this.lines
         .slice(0, index)
         .reduce((t, line) => t + line.duration, 0);
@@ -310,11 +347,13 @@ const Debrief = (() => {
       this.dialog.querySelector(".scene-error").textContent = "";
       this.fallback = false;
       this.paused = false;
-      this.elapsed = 0;
+      this.elapsed = this.opening ? -pageTurn : 0;
       this.lastTick = performance.now();
-      this.audio.src = "audio/debrief/" + this.current.clip + ".mp3";
+      this.audio.src = this.opening
+        ? "audio/page-turn.mp3"
+        : "audio/debrief/" + this.current.clip + ".mp3";
       this.audio.onended = () => {
-        if (this.audio.ended) this.line(index + 1);
+        if (this.audio.ended) this.line(this.opening ? index : index + 1);
       };
       this.audio.onerror = () => this.useCaptions();
       this.resume();
@@ -330,6 +369,11 @@ const Debrief = (() => {
     }
 
     useCaptions() {
+      // A missing page sound must never suppress the actual voice track.
+      if (this.opening) {
+        this.line(this.index);
+        return;
+      }
       this.fallback = true;
       this.dialog.querySelector(".scene-error").textContent =
         "Voice unavailable · captions playing";
@@ -375,7 +419,7 @@ const Debrief = (() => {
       if (!this.paused) {
         this.elapsed = this.fallback
           ? this.elapsed + (now - this.lastTick) / 1000
-          : this.audio.currentTime;
+          : this.audio.currentTime - (this.opening ? pageTurn : 0);
         if (this.fallback && this.elapsed >= this.current.duration) {
           this.line(this.index + 1);
           return;
@@ -387,7 +431,7 @@ const Debrief = (() => {
     }
 
     paint() {
-      const t = this.elapsed,
+      const t = Math.max(0, this.elapsed),
         current = this.current;
       const shape = shapeAt(current.cues, t);
       const progress = Math.min(1, (this.before + t) / this.duration);
@@ -402,13 +446,16 @@ const Debrief = (() => {
       demoFrame(this.screen, steps[frame], this.index + "-" + frame);
       const hit = current.hit ?? 0.45;
       const after = t - current.duration * hit;
-      const settle = quiet ? 0 : Math.max(0, 1 - t / 0.28) ** 3;
+      const firstKey = current.duration * (current.keysAt?.[0] ?? 0.8 / steps.length);
+      const panels = panelsAt(this.elapsed, this.index === 0, current.duration * hit, firstKey, quiet);
       const punch = quiet || after < 0 ? 0 : Math.max(0, 1 - after / 0.34) ** 3;
       const lastKey = current.keysAt?.[frame - 1] ?? frame / (steps.length * 1.25);
       const press = quiet || !frame ? 0 :
         Math.max(0, 1 - (t - lastKey * current.duration) / 0.19);
       const style = this.stage.style;
-      style.setProperty("--cut", settle.toFixed(3));
+      for (const [name, value] of Object.entries(panels)) {
+        style.setProperty("--" + name, value.toFixed(3));
+      }
       style.setProperty("--drift", quiet ? 0 : progress.toFixed(4));
       style.setProperty("--impact", punch.toFixed(3));
       style.setProperty("--press", press.toFixed(3));
@@ -428,7 +475,7 @@ const Debrief = (() => {
         }
         const reveal = !quiet && speaking && after >= 0 && after < 1.25;
         el.classList.toggle("emphasis", reveal);
-        const zoom = quiet ? 1 : 1.01 + fraction * 0.09 + 0.17 * settle +
+        const zoom = quiet ? 1 : 1.01 + fraction * 0.09 + 0.12 * panels.kick +
           0.08 * punch + (after >= 0 && speaking ? 0.12 : 0);
         el.style.setProperty("--zoom", zoom.toFixed(3));
         el.style.setProperty("--eyes", eyeLevel[id][pose] + "%");
@@ -447,6 +494,6 @@ const Debrief = (() => {
       done?.();
     }
   }
-  return { Player, resolvedLines, shapeAt, framesOf };
+  return { Player, resolvedLines, shapeAt, framesOf, panelsAt, pageTurn };
 })();
 if (typeof module !== "undefined") module.exports = Debrief;
