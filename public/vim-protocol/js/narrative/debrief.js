@@ -16,12 +16,6 @@ const Debrief = (() => {
       [275, 136, 16, 16, -0.38],
       [321, 133, 19, 13, -0.12],
     ],
-    blade: [
-      [341, 108, 14, 6, 0.38],
-      [361, 139, 14, 6, 0.26],
-      [275, 113, 14, 6, -0.08],
-      [320, 118, 14, 6, 0.06],
-    ],
   };
   // Rhubarb's English mouth chart. X and A are silence and closed lips.
   const shapes = {
@@ -40,9 +34,8 @@ const Debrief = (() => {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    const robot = actor === "byte",
-      mask = actor === "blade";
-    const color = mask ? "#ffe085" : robot ? "#64ffff" : "#fff4e8";
+    const robot = actor === "byte";
+    const color = robot ? "#64ffff" : "#fff4e8";
     const [width, open] = shapes[shape];
     const rx = w * width,
       ry = open * (robot ? 19 : 11);
@@ -51,28 +44,22 @@ const Debrief = (() => {
       ctx.ellipse(0, 0, a, b, 0, 0, 2 * Math.PI);
       ctx.fill();
     };
-    if (!mask) {
-      const cover = ctx.createRadialGradient(0, 0, 1, 0, 0, w * 1.21);
-      cover.addColorStop(0, robot ? "#54169c" : "#f6b18c");
-      cover.addColorStop(0.79, robot ? "#571598" : "#efac86");
-      cover.addColorStop(1, robot ? "#54169c00" : "#f6b18c00");
-      ctx.fillStyle = cover;
-      curve(w * 1.2, h * 1.19);
-    }
-    if (mask && shape === "X") {
-      ctx.restore();
-      return;
-    }
+    const cover = ctx.createRadialGradient(0, 0, 1, 0, 0, w * 1.21);
+    cover.addColorStop(0, robot ? "#54169c" : "#f6b18c");
+    cover.addColorStop(0.79, robot ? "#571598" : "#efac86");
+    cover.addColorStop(1, robot ? "#54169c00" : "#f6b18c00");
+    ctx.fillStyle = cover;
+    curve(w * 1.2, h * 1.19);
     ctx.fillStyle = "#160d28";
     curve(rx + 1.4, ry + 1.7);
     if (open < 0.1) {
-      ctx.fillStyle = robot || mask ? color : "#492537";
+      ctx.fillStyle = robot ? color : "#492537";
       curve(rx, 0.92);
     } else {
       ctx.save();
       ctx.clip();
       ctx.fillStyle = color;
-      if (robot || mask) {
+      if (robot) {
         ctx.shadowBlur = 5;
         ctx.shadowColor = color;
         for (let i = -3; i <= 3; i++) {
@@ -102,10 +89,14 @@ const Debrief = (() => {
   function drawActor(canvas, id, pose, mouth) {
     const image = illustration(id);
     if (!image.naturalWidth) return;
-    const key = id + pose + mouth;
+    // BLADE speaks behind a solid mask. The performance uses the voice cues
+    // for timing and the untouched pose art for every frame.
+    const expression = mouths[id] ? mouth : "";
+    const key = id + pose + expression;
     if (canvas.dataset.frame === key) return;
     canvas.dataset.frame = key;
-    canvas.dataset.mouth = mouth;
+    if (expression) canvas.dataset.mouth = expression;
+    else delete canvas.dataset.mouth;
     const ctx = canvas.getContext("2d");
     ctx.clearRect(0, 0, 627, 627);
     ctx.drawImage(
@@ -119,7 +110,7 @@ const Debrief = (() => {
       627,
       627,
     );
-    drawMouth(ctx, id, pose, mouth);
+    if (expression) drawMouth(ctx, id, pose, expression);
   }
 
   function resolvedLines(scene, path) {
@@ -423,6 +414,14 @@ const Debrief = (() => {
         const beat = quiet ? 0 : Math.sin((this.before + t) * 3.4 + i * 1.7);
         const pop = quiet ? 0 : Math.sin(Math.min(1, t / 0.32) * Math.PI);
         const syllable = speaking && !quiet ? shapes[shape][1] : 0;
+        // BLADE punctuates a phrase with a short nod.
+        const nod =
+          speaking && id === "blade" && !quiet
+            ? Math.sin(
+                (Math.PI * Math.max(0, 1 - Math.abs(fraction - 0.78) / 0.16)) /
+                  2,
+              ) * 3.5
+            : 0;
         const rise = speaking ? (current.pose === "cheer" ? 32 : 13) * pop : 0;
         const emphasis = !quiet && speaking && (pose === 2 || pose === 3);
         element.classList.toggle("emphasis", emphasis && t < 0.84);
@@ -432,8 +431,9 @@ const Debrief = (() => {
         );
         element.style.setProperty(
           "--lean",
-          (beat * 1.15 + pop * (pose === 2 ? -8 : 3) + syllable).toFixed(2) +
-            "deg",
+          (beat * 1.15 + pop * (pose === 2 ? -8 : 3) + syllable + nod).toFixed(
+            2,
+          ) + "deg",
         );
         drawActor(
           element.querySelector("canvas"),
