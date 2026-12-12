@@ -9,21 +9,21 @@
   <title>Neon Sudoku Showdown · Coding Around</title>
   <link rel="icon" href="/coding-around-mark.svg?v=2">
   <link rel="canonical" href="https://coding-around.com/neon-sudoku">
-  <link rel="stylesheet" href="/neon-sudoku/site.css?v=accounts1">
-  <script type="module" src="/neon-sudoku/game.js?v=accounts1"></script>
+  <link rel="stylesheet" href="/neon-sudoku/site.css?v=board1">
+  <script type="module" src="/neon-sudoku/game.js?v=board1"></script>
 </head>
 <body class="play">
   <header>
     <a class="brand" href="/"><img src="/coding-around-mark.svg?v=2" width="58" height="32" alt="">Coding Around</a>
     <nav class="player-nav" aria-label="Account">
-      <a href="https://apps.apple.com/app/id6782241344">App Store ↗</a>
+      <a id="game-menu" href="/neon-sudoku?menu">Menu</a>
       <button type="button" id="player-open" aria-haspopup="dialog" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#person"/></svg><span id="player-name">Sign in</span>
       </button>
     </nav>
   </header>
   <div id="save-notice" role="status" hidden></div>
-  <main id="home">
+  <main id="home" hidden>
     <svg class="symbols" aria-hidden="true"><defs>
       <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M3 21v-2a9 6 0 0 1 18 0v2Z"/></symbol>
       <symbol id="pair" viewBox="0 0 24 24"><circle cx="8" cy="7" r="4"/><circle cx="18" cy="8" r="3"/><path d="M0 21v-2a8 6 0 0 1 16 0v2ZM17 14q7 0 7 7h-6q0-5-3-7Z"/></symbol>
@@ -35,7 +35,7 @@
       <svg class="lights" aria-hidden="true"><rect pathLength="900" /><rect pathLength="900" /><rect pathLength="900" /></svg>
       <div class="home-top">
         <h1 aria-label="Neon Sudoku Showdown"><span class="tiles" aria-hidden="true"></span>SUDOKU</h1>
-        <button id="sync"><svg><use href="#sync-icon"/></svg><span id="sync-title">Daily Sync</span></button>
+        <button id="sync" hidden><svg><use href="#sync-icon"/></svg><span id="sync-title"></span></button>
       </div>
       <div class="home-layout">
         <section class="solo-panel">
@@ -67,12 +67,11 @@
         </section>
       </div>
       <p id="home-message" role="status"></p>
-      <noscript>Enable JavaScript to play in this browser.</noscript>
     </div>
   </main>
+  <noscript>Enable JavaScript to play in this browser.</noscript>
   <main id="playing" hidden>
     <h1>Neon Sudoku Showdown</h1>
-    <noscript>Enable JavaScript to play in this browser.</noscript>
     <div class="toolbar">
       <button id="back-home" aria-label="Back to menu"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
       <span id="level"></span>
@@ -108,6 +107,7 @@
     <p class="help">Select a cell, then tap a number or use keys 1–9. Use N for notes and Backspace to erase.</p>
   </main>
   <dialog id="account" aria-labelledby="account-title">
+    <template id="passkey-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="3"/><path d="M2 18v-1a6 5 0 0 1 11-3"/><circle cx="18" cy="11" r="3"/><path d="M18 14v7m0-4h3m-3 3h2"/></svg></template>
     <button class="close" type="button" id="account-close" aria-label="Close account panel">×</button>
     <div class="account-mark" aria-hidden="true"><span class="tiles"></span></div>
     <h2 id="account-title">Your Sudoku account</h2>
@@ -123,9 +123,11 @@
       <div class="month-nav"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
       <div id="dates"></div>
       <p id="record"></p>
+      <button id="daily-link">Daily Sync · Link another device</button>
     </div>
     <div id="cloud-panel" hidden>
-      <p>This separate link code shares daily history with other browsers and supported iOS versions. It does not sign you into a web account. Daily starts, first finishes and returns contribute to group totals. Boards transfer only when you send them.</p>
+      <button id="daily-back" type="button">Back to calendar</button>
+      <p>Use a private code to share daily results with another browser or the iOS app. Send unfinished boards manually. Linked play contributes to group statistics.</p>
       <div id="unlinked">
         <button id="create" class="primary">Create Daily Sync code</button>
         <label for="secret">Already have a private code?</label>
@@ -156,6 +158,7 @@
   </dialog>
   <footer>
     <a href="mailto:help@coding-around.com">help@coding-around.com</a>
+    <a href="https://apps.apple.com/app/id6782241344">App Store ↗</a>
     <a href="/neon-sudoku/terms">Sudoku terms</a>
     <a href="/neon-sudoku/privacy">Privacy policy</a>
   </footer>

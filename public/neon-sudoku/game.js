@@ -1,6 +1,6 @@
 import { dailySeed, decode, explain, generate, levels, pack, peers, solve } from './puzzle.js'
-import { journal, today } from './daily.js?v=accounts1'
-import { playerAccount } from './player.js'
+import { journal, today } from './daily.js?v=accounts2'
+import { playerAccount } from './player.js?v=accounts2'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')
@@ -59,7 +59,7 @@ function save() {
   }
 }
 
-function switchTo(name, next) {
+function switchTo(name, next, opening = false) {
   byId('home').hidden=true
   byId('playing').hidden=false
   step = null
@@ -69,11 +69,12 @@ function switchTo(name, next) {
   games[name] = next
   selected = -1
   pencil = false
-  started = performance.now()
+  started = document.hidden ? null : performance.now()
   menu.close()
-  save()
+  // Merely opening a tab must not replace a newer save or count as a new play.
+  if (!opening) save()
   render()
-  if(name==='daily') progress.started(next.label.slice(-10))
+  if(!opening && name==='daily') progress.started(next.label.slice(-10))
   window.scrollTo(0,0)
 }
 
@@ -381,6 +382,7 @@ function install(saved) {
   byId('home').hidden=false
 }
 install(localGames())
+byId('home').hidden=true
 let difficulty=Object.hasOwn(levels,games.solo?.label) ? games.solo.label : 'Medium'
 function pick(name){
   difficulty=name
@@ -414,9 +416,25 @@ byId('invite').onclick=()=>{
   share(games.solo)
 }
 byId('back-home').onclick=home
+byId('game-menu').onclick=event=>{
+  if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return
+  event.preventDefault()
+  if(game)home()
+  else byId('home').hidden=false
+}
 byId('today-play').onclick=daily
+function pauseForAccount(){
+  if(!game || game.finished || started==null)return
+  game.elapsed=seconds()
+  started=null
+  save()
+  if(account.active())account.flush()
+}
+function resumeAfterAccount(){
+  if(game && !game.finished && started==null && !document.hidden)started=performance.now()
+}
 const account=playerAccount({
-  currentSnapshot,playing:()=>!!game,pause:home,
+  currentSnapshot,playing:()=>!!game,pause:pauseForAccount,resume:resumeAfterAccount,
   install(saved){
     install(saved)
     pick(Object.hasOwn(levels,games.solo?.label)?games.solo.label:'Medium')
@@ -457,7 +475,18 @@ const progress=journal({
     }
   }
 })
-account.start()
+async function enterSite(){
+  await account.start()
+  if(new URLSearchParams(location.search).has('menu') || game || menu.open ||
+     byId('journal').open || byId('account').open || !byId('save-notice').hidden){
+    if(!game)byId('home').hidden=false
+    return
+  }
+  const name=[slot,...slots].find(n=>games[n]&&!games[n].finished)
+  if(name)switchTo(name,games[name],true)
+  else start('solo',generate(levels.Medium),'Medium')
+}
+enterSite()
 setInterval(()=>{if(game)updateTimer()}, 1000)
 window.addEventListener('pagehide', ()=>{
   if(game && !game.finished)save()
@@ -470,7 +499,7 @@ document.addEventListener('visibilitychange', () => {
     started = null
     save()
     if(account.active())account.flush(true)
-  } else if (!document.hidden && !game.finished && started == null) {
+  } else if (!document.hidden && !game.finished && started == null && !byId('account').open) {
     started = performance.now()
   }
 })

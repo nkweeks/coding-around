@@ -80,8 +80,10 @@ export function journal({current,load,update,account}) {
     const result=stats(historyDays())
     for (const k of ['streak','total','best']) byId(k).textContent=result[k]
     byId('today-date').textContent=today()
-    byId('sync').classList.toggle('connected',!!token || account.active())
-    byId('sync-title').textContent=account.active()?account.status():'Daily Sync'
+    byId('sync').classList.toggle('connected',account.active())
+    byId('sync-title').textContent=account.active()?account.status():''
+    byId('sync').hidden=!account.active()
+    byId('daily-link').hidden=account.active()
     byId('unlinked').hidden=!!token
     byId('linked').hidden=!token
     byId('send').disabled=!current() || isDone() || !cloud
@@ -196,7 +198,7 @@ export function journal({current,load,update,account}) {
     byId('cloud-panel').hidden=history
     const now=new Date()
     month=new Date(now.getFullYear(),now.getMonth(),1)
-    dialog.showModal()
+    if(!dialog.open)dialog.showModal()
     paint()
     if(token && !account.active())sync()
   }
@@ -205,7 +207,9 @@ export function journal({current,load,update,account}) {
   byId('journal-close').onclick=()=>dialog.close()
   dialog.onclose=hideCode
   byId('history').onclick=()=>open(true)
-  byId('sync').onclick=()=>account.active()?account.open():open(false)
+  byId('sync').onclick=()=>account.open()
+  byId('daily-link').onclick=()=>open(false)
+  byId('daily-back').onclick=()=>open(true)
   byId('create').onclick=()=>connect(true)
   byId('connect').onclick=()=>connect(false)
   byId('disconnect').onclick=()=>disconnect(false)

@@ -1,4 +1,4 @@
-import { mergeDays } from './daily.js?v=accounts1'
+import { mergeDays } from './daily.js?v=accounts2'
 
 const endpoint = 'https://sudoku-auth.coding-around.com/account'
 const by = id => document.getElementById(id)
@@ -80,12 +80,13 @@ function el(name,txt,css) {
 }
 function action(title,fn,css) {
   const b=el('button',title,css)
+  if(b.classList.contains('passkey'))b.prepend(by('passkey-icon').content.cloneNode(true))
   b.type='button'
   b.onclick=fn
   return b
 }
 
-export function playerAccount({install,guest,repaint,playing,pause,currentSnapshot}) {
+export function playerAccount({install,guest,repaint,playing,pause,resume,currentSnapshot}) {
   const modal=by('account'), options=by('account-options'), error=by('account-feedback')
   let user=null, days={}, pending=null, remote=null, saving=null, timer, reading=false
   let busy=false, mustSaveKey=false, revision=0, lastCheck=0, expired=false
@@ -107,6 +108,7 @@ export function playerAccount({install,guest,repaint,playing,pause,currentSnapsh
     error.textContent=''
     options.replaceChildren(...nodes)
     if(!modal.open)modal.showModal()
+    if(!busy) options.querySelector('input,button')?.focus({preventScroll:true})
     modal.scrollTop=0
   }
   function working(on){
@@ -217,8 +219,8 @@ export function playerAccount({install,guest,repaint,playing,pause,currentSnapsh
       queue(local.progress)
     }
   }
-  async function refresh(){
-    if(reading||busy||playing()||modal.open||by('journal').open||by('menu').open||document.hidden)return
+  async function refresh(initial=false){
+    if(reading||busy||playing()||modal.open||by('journal').open||by('menu').open||(document.hidden&&!initial))return
     if(pending) {await flush();return}
     if(!user&&!readLocal(playerMarker))return
     reading=true
@@ -367,7 +369,7 @@ export function playerAccount({install,guest,repaint,playing,pause,currentSnapsh
       input.value=''
       sign('recover',code)
     },'primary')
-    screen('Recover account','Use your one-time recovery key to register a new passkey. Old passkeys, the old key and other sessions will stop working.',input,next,action('Back',open,'subtle'))
+    screen('Recover your account','Enter the recovery key you saved when you joined. Replacing your passkey signs out other devices and retires all previous keys.',input,next,action('Back to sign in',open,'subtle'))
     input.focus()
   }
   function signOut(){
@@ -407,6 +409,17 @@ export function playerAccount({install,guest,repaint,playing,pause,currentSnapsh
     })))
     screen('Account settings',user.name+' · '+user.passkeys+(user.passkeys===1?' passkey':' passkeys'),...nodes)
   }
+  function createAccount(){
+    screen('Create an account','Save a passkey on your device to sync your games. No email or password needed.',
+      action('Create passkey',()=>sign('signup'),'primary'),
+      action('Already have an account? Sign in',open,'subtle'))
+  }
+  function signInHelp(){
+    screen('Trouble signing in?','If your passkey is on your phone, choose another device in the sign-in prompt and scan the QR code with your phone.',
+      action('Try again',()=>sign('login'),'primary'),
+      action('Use a recovery key',recover),
+      action('Back to sign in',open,'subtle'))
+  }
   function open(){
     if(playing())pause()
     if(mustSaveKey)return
@@ -415,12 +428,15 @@ export function playerAccount({install,guest,repaint,playing,pause,currentSnapsh
       return
     }
     if(!user){
-      screen('Save your progress','Keep puzzles, notes and daily streaks across browsers. Use a passkey from Apple Passwords, Google Password Manager or another compatible device. No email required.',
-        action('Sign in with a passkey',()=>sign('login'),'primary'),
-        action('Create free account',()=>screen('Create free account','Unlock your device to save a passkey. Your screen lock stays private. We’ll give you a one-time recovery key to keep somewhere safe.',
-          action('Create passkey',()=>sign('signup'),'primary'),action('Back',open,'subtle'))),
-        action('Use a recovery key',recover,'subtle'),action('Play as guest',()=>modal.close(),'subtle'))
-      if(!supported)error.textContent=errors.unsupported
+      if(!supported){
+        screen('Passkeys unavailable',errors.unsupported,action('Continue playing',()=>modal.close(),'primary'))
+        return
+      }
+      const signup=el('div','New here? ','join-line')
+      signup.append(action('Create free account',createAccount,'subtle'))
+      screen('Sign in','Pick up where you left off in another browser.',
+        action('Continue with a passkey',()=>sign('login'),'primary passkey'),
+        action('Trouble signing in?',signInHelp,'subtle'),signup)
       return
     }
     if(remote)return conflicts()
@@ -438,7 +454,12 @@ export function playerAccount({install,guest,repaint,playing,pause,currentSnapsh
   function snapshotGames(){return pending?.games || currentSnapshot().games}
   by('account-close').onclick=()=>modal.close()
   modal.oncancel=e=>{if(busy||mustSaveKey)e.preventDefault()}
-  modal.onclose=()=>{if(!modal.open)options.replaceChildren()}
+  modal.onclose=()=>{
+    if(!modal.open){
+      options.replaceChildren()
+      resume()
+    }
+  }
   by('player-open').onclick=open
   window.addEventListener('online',()=>{if(pending)flush();else refresh()})
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
@@ -455,7 +476,7 @@ export function playerAccount({install,guest,repaint,playing,pause,currentSnapsh
       if(readLocal(playerMarker)){
         by('home').inert=true
         notice('Checking saved games…')
-        await refresh()
+        await refresh(true)
         by('home').inert=false
       }
       by('player-open').disabled=false

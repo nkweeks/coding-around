@@ -308,3 +308,20 @@ button svg,h2 svg { width:1.15em;height:1.15em;fill:currentColor;vertical-align:
   #player-open svg {display:none}
   #player-open {padding-inline:7px}
 }
+
+#account { width:min(94vw,400px); background:#111220; border:1px solid #33354e; box-shadow:0 24px 80px #03030caa }
+#account::backdrop { background:#050611b8; backdrop-filter:blur(6px) }
+#account .close { border-radius:50%; color:var(--muted); background:transparent; border:0; min-height:36px; width:36px; margin:-8px -8px 0 0 }
+#account .account-mark { font-size:2rem; margin-bottom:14px; height:32px }
+#account-title { font-size:1.62rem; letter-spacing:-.04em }
+#account-description { color:#b7bbd1; font-size:.95rem; margin:6px 0 22px }
+#account-options { gap:8px }
+#account-options button { font-size:.94rem }
+#account-options .primary { background:#66e5f4; color:#07131a; display:flex; align-items:center; justify-content:center; gap:9px }
+#account-options .passkey svg { width:21px; height:21px; fill:none; margin:0 }
+#account-options .subtle { font-size:.88rem; font-weight:550 }
+#account-options .join-line { text-align:center; font-size:.9rem; color:#bec1d5; padding-top:13px; border-top:1px solid #2b2e44 }
+#account-options .join-line button { display:inline; min-height:36px; padding:0 2px; font-weight:650 }
+#account .account-policy { margin-top:10px; padding:0; border:0; font-size:.76rem }
+#account .account-policy a { text-decoration:none; color:#a4a9c2 }
+#daily-link { width:100%; margin-top:16px }
