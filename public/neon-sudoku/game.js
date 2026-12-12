@@ -1,6 +1,7 @@
 import { dailySeed, decode, explain, generate, levels, pack, peers, solve } from './puzzle.js'
 import { journal, today } from './daily.js?v=accounts2'
 import { playerAccount } from './player.js?v=saves1'
+import { celebrate } from './victory.js?v=win1'
 
 const byId = id => document.getElementById(id)
 const menu = byId('menu')
@@ -94,12 +95,40 @@ function button(text, click) {
 }
 
 function show(title, description, ...actions) {
+  menu.classList.remove('solved')
   byId('menu-title').textContent = title
   byId('description').textContent = description
   byId('menu-actions').replaceChildren(...actions)
   byId('message').textContent = ''
   if (!menu.open) menu.showModal()
   actions[0]?.focus()
+}
+
+function victory(winner,origin){
+  celebrate(byId('board'),origin,()=>{
+    if(game!==winner||!winner.finished)return
+    const replay=button('Replay animation',()=>{
+      menu.close()
+      victory(winner,origin)
+    })
+    replay.className='replay'
+    show('Solved!','',button('Challenge a friend',()=>share()),button('New game',newGame),button('Main menu',home),replay)
+    menu.classList.add('solved')
+    const summary=byId('description')
+    for(const [label,value] of [['Time',clock(winner.elapsed)],['Mistakes',winner.mistakes],['Hints',winner.hints]]){
+      const stat=document.createElement('span')
+      const number=document.createElement('strong')
+      number.textContent=value
+      stat.append(number,label)
+      summary.append(stat)
+    }
+    if(winner.target){
+      const delta=winner.elapsed-winner.target.seconds
+      const result=document.createElement('b')
+      result.textContent=delta===0?'Tied':clock(Math.abs(delta))+(delta<0?' faster':' slower')
+      summary.append(result)
+    }
+  })
 }
 
 function replace(name, create) {
@@ -263,15 +292,13 @@ function place(n, hint = false, explained = false) {
     started = null
     game.finished = true
     if(slot==='daily') progress.finish(game.label.slice(-10),game.elapsed)
-    let result = clock(game.elapsed) + ' · Mistakes ' + game.mistakes + ' · Hints ' + game.hints
-    if (game.target) {
-      const delta = game.elapsed - game.target.seconds
-      result += ' · ' + (delta === 0 ? 'Tied' : clock(Math.abs(delta)) + (delta < 0 ? ' faster' : ' slower'))
-    }
-    show('Solved!', result, button('Challenge a friend', () => share()), button('New game', newGame), button('Main menu', home))
   }
   save()
   render()
+  if(game.finished){
+    if(account.active())account.flush()
+    victory(game,selected)
+  }
 }
 
 function dismissStep() {
@@ -314,7 +341,7 @@ byId('dismiss').onclick = dismissStep
 byId('apply').onclick = () => {
   if (!step || selected !== step.index || game.cells[selected] !== 0) return
   place(step.digit, false, true)
-  if (!menu.open) cells[selected].focus({ preventScroll: true })
+  if (!game.finished) cells[selected].focus({ preventScroll: true })
 }
 byId('notes').onclick = () => { pencil = !pencil; render() }
 byId('erase').onclick = () => place(0)

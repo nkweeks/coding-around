@@ -395,3 +395,64 @@ button svg,h2 svg { width:1.15em;height:1.15em;fill:currentColor;vertical-align:
   #account.save-review #account-description { margin:4px 0 10px }
   #account-options .save-choice { padding:10px 12px }
 }
+
+/* Victory draws the solved digits above the real grid, including outside its bounds. */
+#victory {
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  padding:0; overflow:hidden; background:transparent; border:0; border-radius:0;
+  touch-action:none; overscroll-behavior:none; cursor:pointer;
+}
+#victory::backdrop { background:transparent }
+#victory canvas { display:block; width:100%; height:100% }
+#victory button {
+  position:absolute; right:max(14px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom));
+  color:#dddff4; background:#10111dcd; border-radius:30px; padding:6px 18px; min-height:40px;
+}
+body:has(#victory[open]) { overscroll-behavior:none }
+body:has(#victory[open]) :is(header,footer,#playing h1,.toolbar,#controls,.help) {
+  animation:win-dim .28s ease-out both;
+}
+body:has(#victory[open]) #board {
+  animation:win-board 1.96s ease-in-out both;
+}
+body:has(#victory[open]) #board button {
+  color:transparent; background:#18192a; box-shadow:none; outline:none;
+}
+@keyframes win-dim { to {opacity:.14} }
+@keyframes win-board {
+  0% {box-shadow:0 0 0 #41edff00}
+  44% {box-shadow:0 0 28px #40dfff47,0 0 0 2px #9aedffd6}
+  68% {opacity:1; box-shadow:0 0 48px #b776ff85,0 0 0 2px #e7d6ff}
+  100% {opacity:.19; box-shadow:0 0 60px #f165d51c}
+}
+#menu.solved {
+  text-align:center; padding:28px; background:radial-gradient(ellipse at 50% -25%,#343063,#131427 65%);
+  border-color:#7568ae; box-shadow:0 0 64px #7552e23d; overflow-y:auto;
+  animation:win-arrive .4s cubic-bezier(.16,1.5,.42,1) both;
+}
+#menu.solved::backdrop { background:#050613db; backdrop-filter:blur(5px) }
+.solved .close { position:absolute; top:10px; right:10px; background:transparent; border:0; color:#c1badc }
+.solved #menu-title {
+  font-size:clamp(2.7rem,7vw,4rem); letter-spacing:-.035em; font-weight:850; line-height:1.2;
+  background:linear-gradient(105deg,#6af8ff 12%,#a695ff 50%,#ff93cc 88%);
+  background-clip:text; color:transparent;
+}
+.solved #description {
+  display:grid; grid-template-columns:repeat(3,1fr); margin:18px 0 22px; color:#bfc0db;
+  font-size:.86rem; line-height:1.6; font-variant-numeric:tabular-nums;
+}
+.solved #description strong { display:block; font-size:1.32rem; color:#fff }
+.solved #description span+span { border-left:1px solid #413d60 }
+.solved #description b { grid-column:1/-1; color:var(--cyan); margin-top:10px; font-size:1rem }
+.solved .replay { background:none; border:0; color:#9adff7; font-size:.88rem; min-height:36px }
+@keyframes win-arrive { from { opacity:0; transform:translateY(16px) scale(.84) } }
+@media (max-height:490px) and (orientation:landscape) {
+  #menu.solved { padding:14px 20px; width:min(92vw,540px) }
+  .solved #menu-title { font-size:2.45rem }
+  .solved #description { margin:6px 0 10px }
+  .solved #menu-actions { grid-template-columns:repeat(2,1fr); gap:7px }
+}
+@media (prefers-reduced-motion:reduce) {
+  #menu.solved { animation:none }
+  .solved .replay { display:none }
+}
