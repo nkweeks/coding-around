@@ -6,12 +6,14 @@ const by = id => document.getElementById(id)
 const playerMarker = 'neon.player.active'
 const profileKey = 'neon.player.googleDisplay'
 const cacheKey = id => 'neon.player.pending.' + id
-const tabChannel = 'BroadcastChannel' in window ? new BroadcastChannel('neon.player') : null
-const readLocal = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
+const connecting=location.pathname.replace(/(\.html|\/)$/,'').endsWith('/connect')
+const tabChannel = !connecting&&'BroadcastChannel' in window ? new BroadcastChannel('neon.player') : null
+const storage=()=>connecting?sessionStorage:localStorage
+const readLocal = k => { try { return JSON.parse(storage().getItem(k)) } catch { return null } }
 function store(k, value) {
   try {
-    if (value == null) localStorage.removeItem(k)
-    else localStorage.setItem(k, JSON.stringify(value))
+    if (value == null) storage().removeItem(k)
+    else storage().setItem(k, JSON.stringify(value))
     return true
   } catch { return false }
 }
@@ -142,7 +144,7 @@ function action(title,fn,css) {
   return b
 }
 
-export function playerAccount({install,guest,repaint,playing,pause,resume,currentSnapshot,alignTimers}) {
+export function playerAccount({install,guest,repaint,playing,pause,resume,currentSnapshot,alignTimers,native}) {
   const modal=by('account'), options=by('account-options'), error=by('account-feedback')
   let user=null, days={}, pending=null, remote=null, saving=null, timer, reading=false
   let busy=false, mustSaveKey=false, revision=0, lastCheck=0, expired=false
@@ -337,7 +339,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
   async function refresh(initial=false){
     if(reading||busy||playing()||modal.open||by('journal').open||by('menu').open||(document.hidden&&!initial))return
     if(pending) {await flush();return}
-    if(!user&&!readLocal(playerMarker))return
+    if(native||(!user&&!readLocal(playerMarker)))return
     reading=true
     const id=user?.id
     try{
@@ -546,12 +548,14 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       leave()
       tabChannel?.postMessage('logout')
       notice('Account deleted. Guest saves are unchanged.')
+      native?.deleted()
       return
     }
     enter(account)
     tabChannel?.postMessage('changed')
     if(account.code)showBackup(account.code)
     else if(remote)modal.close()
+    else if(native)open()
     else if(actionName==='login'){
       const g=guest()
       const played=Object.values(g.games).some(b=>b.cells.some((v,i)=>v!==b.puzzle[i])||b.notes.some(Boolean)||b.hints||b.mistakes)
@@ -683,6 +687,17 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
       return
     }
     if(remote)return conflicts()
+    if(native){
+      const confirm=action('Continue to the app',()=>task(async()=>{
+        const {code}=await api({op:'native-grant',challenge:native.challenge,id:user.id})
+        await native.complete(code,profile)
+        error.textContent='Return to Neon Sudoku Showdown.'
+      }),'primary')
+      screen(displayName(),'Allow Neon Sudoku Showdown on this device to sync your puzzles and daily history.',
+        confirm,action('Account settings',manage),action('Sign out',signOut,'subtle'))
+      if(native.manage&&native.id===user.id){native.manage=false;manage()}
+      return
+    }
     const choices=[action('Continue playing',()=>modal.close(),'primary'),
       action('Sync now',()=>task(async()=>{
         await flush()
@@ -694,7 +709,7 @@ export function playerAccount({install,guest,repaint,playing,pause,resume,curren
     choices.push(action('Account settings',manage),action('Sign out',signOut,'subtle'))
     if(user.google&&!profile){
       screen('My account','Confirm your linked Google account once to show your name and photo in this browser.',googleButton('profile'),...choices)
-    }else screen(displayName(),status()+' · Your regular, daily and shared puzzles sync automatically on the web.',...choices)
+    }else screen(displayName(),status()+' · Your regular, daily and shared puzzles sync automatically.',...choices)
   }
   function snapshotGames(){return pending?.games || currentSnapshot().games}
   by('account-close').onclick=()=>modal.close()

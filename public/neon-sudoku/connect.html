@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://sudoku-auth.coding-around.com https://9o1zcs1a4a.execute-api.us-east-1.amazonaws.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080810">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex">
+  <title>Connect Neon Sudoku Showdown</title>
+  <link rel="stylesheet" href="/neon-sudoku/site.css?v=grid1">
+  <script type="module" src="/neon-sudoku/connect.js?v=13"></script>
+</head>
+<body>
+  <main id="home" class="policy">
+    <p class="product">Coding Around</p>
+    <h1>Neon Sudoku Showdown</h1>
+    <p id="save-notice" role="status">Open this page from the game to connect a device.</p>
+    <button id="player-open" type="button" hidden><span id="player-name">Sign in</span></button>
+    <span id="sync" hidden></span>
+  </main>
+  <dialog id="menu"></dialog><dialog id="journal"></dialog>
+  <dialog id="account" aria-labelledby="account-title">
+    <template id="passkey-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="3"/><path d="M2 18v-1a6 5 0 0 1 11-3"/><circle cx="18" cy="11" r="3"/><path d="M18 14v7m0-4h3m-3 3h2"/></svg></template>
+    <button class="close" type="button" id="account-close" aria-label="Close account panel">×</button>
+    <div class="account-mark" aria-hidden="true"><span class="tiles"></span></div>
+    <h2 id="account-title">Your Sudoku account</h2>
+    <p id="account-description"></p>
+    <div id="account-options"></div>
+    <p role="status" id="account-feedback"></p>
+    <div class="account-policy"><a href="/neon-sudoku/privacy" target="_blank" rel="noopener">Privacy</a><a href="/neon-sudoku/terms" target="_blank" rel="noopener">Terms</a></div>
+  </dialog>
+</body>
+</html>
